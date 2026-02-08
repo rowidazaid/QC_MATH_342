@@ -1,6 +1,6 @@
 ---
 title: "Lab 2 MATH 342W"
-author: "Your Name Here"
+author: "Rowida Zaid"
 output: pdf_document
 date: "11:59PM February 8"
 ---
