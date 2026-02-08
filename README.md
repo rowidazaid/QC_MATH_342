@@ -1,5 +1,8 @@
 # QC_MATH_342
 My work for MATH 342W (Spring 2026).
 
+## Theory Homeworks:
+Homework 1, due 2/7 ([view](https://github.com/rowidazaid/QC_MATH_342/tree/main/homeworks/hw01))
+
 ## Lab Homeworks:
 Lab01, due 2/1 ([view](https://github.com/rowidazaid/QC_MATH_342/blob/main/labs/lab01.Rmd)).
