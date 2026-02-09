@@ -180,22 +180,20 @@ mode = function(v){
 * Fit a threshold model to `y` using the feature `Sepal.Length`. Write your own code to do this. What is the estimated value of the threshold parameter? Save the threshold value as `threshold`. 
 
 ```{r}
-#ordering the rows by sepal length
-sepal = no_vg[ , c("Sepal.Length", "Species")]
-sepal = sepal[order(sepal$Sepal.Length), ]
-y = as.numeric(sepal$Species == "versicolor")
+lengths = sort(unique(no_vg$Sepal.Length))
+error = nrow(no_vg) #defaulting to max error
+threshold = lengths[1] #defaulting to minimum threshold
 
-n = length(y)
-threshold = sepal$Sepal.Length[1] #default to the lowest number
-error = n #default to max error
-
-for(i in 2:n){
-  currentThreshold = sepal$Sepal.Length[i]
-  currentError = sum(y[i:n] == 0) + sum(y[1:(i-1)])
-  if (currentError < error) {
-    error = currentError
-    threshold = currentThreshold}
+for(i in lengths){
+  current_error = sum(no_vg$Sepal.Length < i & no_vg$Species == "versicolor") + sum(no_vg$Sepal.Length >= i & no_vg$Species == "setosa")
+  if(current_error < error){
+    threshold = i
+    error = current_error
+  }
 }
+
+threshold
+#unfortunately this code assumes that we know that the model will place the versicolors to the right and setosas to the left.
 ```
 
 What is the total number of errors this model makes?
