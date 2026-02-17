@@ -6,4 +6,5 @@ Homework 1, due 2/7 ([view](https://github.com/rowidazaid/QC_MATH_342/tree/main/
 
 ## Lab Homeworks:
 Lab01, due 2/1 ([view](https://github.com/rowidazaid/QC_MATH_342/blob/main/labs/lab01.Rmd)).<br>
-Lab02, due 2/8 ([view](https://github.com/rowidazaid/QC_MATH_342/blob/main/labs/lab02.Rmd)).
+Lab02, due 2/8 ([view](https://github.com/rowidazaid/QC_MATH_342/blob/main/labs/lab02.Rmd)).<br>
+Lab03, due 2/15 ([view](https://github.com/rowidazaid/QC_MATH_342/blob/main/labs/lab03.Rmd)).
