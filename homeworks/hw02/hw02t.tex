@@ -1,0 +1,573 @@
+\documentclass[12pt]{article}
+\setlength{\fboxrule}{1.5pt}
+
+\include{preamble}
+
+\newtoggle{professormode}
+
+
+
+\title{MATH 342W / 642 / RM742 Spring \the\year~HW \#2}
+
+\author{Rowida Zaid} %STUDENTS: write your name here
+
+\iftoggle{professormode}{
+\date{Due pushed to github at 11:59PM on the date on the homepage \\ \vspace{0.5cm} \small (this document last updated \currenttime~on \today)}
+}
+
+\renewcommand{\abstractname}{Instructions and Philosophy}
+
+\pagestyle{fancy}
+\fancyhf{} % Clear all header and footer fields
+\renewcommand{\headrulewidth}{0pt} % Remove the horizontal line at the top
+
+\fancyfoot[C]{%
+  \raisebox{-0.3ex}{\psvectorian[width=1.5cm]{72}} % Left ornament
+  \quad {\thepage} \quad                      % Page number
+  \raisebox{-0.3ex}{\psvectorian[width=1.5cm]{73}} % Right ornament
+}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\iftoggle{professormode}{
+\begin{abstract}
+The path to success in this class is to do many problems. Unlike other courses, exclusively doing reading(s) will not help. Coming to lecture is akin to watching workout videos; thinking about and solving problems on your own is the actual ``working out.''  Feel free to \qu{work out} with others; \textbf{I want you to work on this in groups.}
+
+Reading is still \textit{required}. You should be googling and reading about all the concepts introduced in class online. This is your responsibility to supplement in-class with your own readings.
+
+The problems below are color coded: \ingreen{green} problems are considered \textit{easy} and marked \qu{[easy]}; \inorange{yellow} problems are considered \textit{intermediate} and marked \qu{[harder]}, \inred{red} problems are considered \textit{difficult} and marked \qu{[difficult]} and \inpurple{purple} problems are extra credit. The \textit{easy} problems are intended to be ``giveaways'' if you went to class. Do as much as you can of the others; I expect you to at least attempt the \textit{difficult} problems. 
+
+This homework is worth 100 points but the point distribution will not be determined until after the due date. See syllabus for the policy on late homework.
+
+Up to 7 points are given as a bonus if the homework is typed using \LaTeX. Links to instaling \LaTeX~and program for compiling \LaTeX~is found on the syllabus. You are encouraged to use \url{overleaf.com}. If you are handing in homework this way, read the comments in the code; there are two lines to comment out and you should replace my name with yours and write your section. The easiest way to use overleaf is to copy the raw text from hwxx.tex and preamble.tex into two new overleaf tex files with the same name. If you are asked to make drawings, you can take a picture of your handwritten drawing and insert them as figures or leave space using the \qu{$\backslash$vspace} command and draw them in after printing or attach them stapled.
+
+The document is available with spaces for you to write your answers. If not using \LaTeX, print this document and write in your answers. I do not accept homeworks which are \textit{not} on this printout. Keep this first page printed for your records.
+
+\end{abstract}
+
+\thispagestyle{empty}
+\vspace{1cm}
+NAME: \line(1,0){380}
+\clearpage
+}
+
+\problem{These are questions about Silver's book, chapter 2, 3.  Answer the questions using notation from class (i.e. $t ,f, g, h^*, \delta, \epsilon, e, t, z_1, \ldots, z_t, \mathbb{D}, \mathcal{H}, \mathcal{A}, \mathcal{X}, \mathcal{Y}, X, y, n, p, x_{\cdot 1}, \ldots, x_{\cdot p}, x_{1 \cdot}, \ldots, x_{n \cdot}$, etc).}
+
+
+\begin{enumerate}
+
+\intermediatesubproblem{If one's goal is to fit a model for a phenomenon $y$, what is the difference between the approaches of the hedgehog and the fox? Connecting this to the modeling framework should really make you think about what Tetlock's observation means for political and historical phenomena.}
+
+\begin{tcolorbox}
+    Silver presented a chart differentiating between the \qu{attitudes of foxes and hedgehogs} (Silver, p. 54). Each schism seems to refer to different aspects of a model's construction.\\
+
+    \textbf{1. \qu{Multidisciplinary vs. Specialized} - A larger feature space ($\bm{p}$).}\\ Foxes have greater breadth of knowledge, unafraid to explore differing ideas whereas hedgehogs stick to \qu{one or two great problems} and \qu{view the opinions of `outsiders` skeptically.} This may be interpreted as a higher number of features being explored by the foxes than the hedgehogs, even if the size of $\mathbb{D}$ is the same. As we know, this corresponds to a smaller ignorance error $\delta$.\\
+
+    \textbf{2. \qu{Adaptable vs. Stalwart} - A larger $\bm{\mathcal{H}}$ set}.\\
+    Foxes find \qu{new approaches} if \qu{they aren't sure the original one is working.} Hedgehogs stick to their original approach and continue refining their model via model validation (updating with a larger $\mathbb{D}$). This means the foxes allow themselves to expand their hypothesis set if they suspect a high misspecification error. Hedgehogs do not care for this.\\
+
+    \textbf{3. \qu{Self-critical vs. Stubborn} - More model validation}\\
+    When a prediction is incorrect, the fox \qu{takes the blame} and acknowledges her mistake while the hedgehog blames \qu{luck} (estimation error). Thus the fox is more likely to validate her model and refine her approach for the future, whereas the hedgehog does not care to update his model to account for the mistake.\\
+
+    \textbf{4. \qu{Tolerant of complexity vs. Order-seeking} - An awareness of $\bm{\delta}$}\\
+    Foxes believe that the world cannot be reduced to a few proxies, to the point where they believe that \qu{many fundamental problems [are] irresolvable or inherently unpredictable.} Hedgehogs, on the other hand, believe that $f(x_1,...,x_p)$ is very often a good approximation of $t(z_1,...,z_t)$ even if $p$ is low. Thus foxes are less susceptible to incurring ignorance errors than hedgehogs.\\
+
+    \textbf{5. \qu{Cautious vs. Confident} - An awareness of $\bm{e}$}\\
+    Foxes know that $e$ is a real gap in our knowledge no matter how good our model is, so they are less likely to promote their predictions if their $e$ is high. That is unlike the approach of the hedgehog, who treats his model like gospel.\\
+
+    \textbf{6. \qu{Empirical vs. Ideological} - $\bm{\mathbb{D}}$-driven vs. $\bm{\mathcal{H}}$-driven}\\
+    Foxes \qu{rely more on observation than theory} whereas hedgehogs believe that the world is some manifestation of a grand idea. This might be seen as inductive vs. deductive reasoning. While the latter has its place, modeling and predicting are inherently inductive in their formulations.
+\end{tcolorbox}
+
+\easysubproblem{Why did Harry Truman like hedgehogs? Are there a lot of people that think this way?}\spc{2}
+
+\begin{tcolorbox}
+    This question seems to be referring to the following quote from page 56, in reference to foxes:
+    \begin{quote}
+        Their pluralistic approach may be mistaken for a lack of conviction; Harry Truman famously demanded a \qu{one-handed economist,} frustrated that the foxes in his administration couldn't give him an unqualified answer.
+    \end{quote}
+    When someone is in a position where the speed of decisions is sometimes more pivotal than critical than waiting for the correct decision to emerge, the hedgehog might actually be a better consultant than the fox. So there is some merit to Truman's inclination towards a hedgehog. However, being in a position of power also calls for caution, \textit{especially} for someone like Truman, who held the exceptionally heavy responsibility over the nuclear arms race. The world's existence literally rested in his hands. The decision of a hedgehog would be unfavorable in this position, to put it lightly.\\
+
+    Most people probably prefer the hedgehog mentality. People crave certainty, especially from those who \qu{know more than they do.} Offering a wishy-washy, half-assured answer does not curb (and might even intensify) the anxieties of nor stimulate the public. They want to hear simple and invigorating ideas, even if they are wrong. I am admittedly like this as well. This entire question made me feel anxious and even humiliated, knowing that I am not like the cautious fox. Perhaps that is perfect grounds for me being here.
+\end{tcolorbox}
+
+\hardsubproblem{Why is it that the more education one acquires, the less accurate one's predictions become?}\spc{3}
+
+\begin{tcolorbox}
+    This depends entirely on what \qu{education} implies here, since, as Tetlock found, \qu{foxes tend to get better at forecasting with experience} while the performance of hedgehogs \qu{tends to \textit{worsen} as they pick up additional credentials} (p. 57). And this goes back part (a). The larger the feature and hypothesis spaces --- that is, the more multi-disciplinary the education and the more adaptable the student --- the better the prediction.\\
+
+    However, if acquiring more education entails collecting knowledge within the same restricted domain, the prediction does not get better. Which error, in our class's language, would improve from this kind of knowledge? None, if neither the hypothesis nor feature spaces are expanded. Breadth is just as, if not more important than depth in prediction.\\
+
+    But why would accuracy \textit{decrease}? Well, if a model is \textit{worse} than the null model, refining the model would only deviate from the null model as more data comes in. Later in the semester, we will also describe overfitting, which is what hedgehogs tend to do in prediction.
+\end{tcolorbox}
+
+\easysubproblem{Why are probabilistic classifiers (i.e. algorithms that output functions that return probabilities) better than vanilla classifiers (i.e. algorithms that only return the class label)? We will move in this direction in class soon.}\spc{4}
+
+\begin{tcolorbox}
+    Probabilistic classifiers are akin to the way foxes think; they do not focus on and claim the certainty of a particular outcome. Instead, probabilistic classifiers illustrate the possibilities of \textit{all} outcomes, which is good for preparing for various outcomes. Vanilla classifiers don't tell us much about the \textit{possibilities.}
+\end{tcolorbox}
+
+\easysubproblem{What algorithm that we studied in class is PECOTA most similar to?}\spc{1}
+
+\begin{tcolorbox}
+    PECOTA is most similar to the KNN algorithm, since it projects a player's future performance by comparing the player's stats with historical players that have the most similar statistical profiles (its nearest neighbors) and using their subsequent outcomes to predict what the current player will do.
+\end{tcolorbox}
+
+\easysubproblem{Is baseball performance as a function of age a linear model? Discuss.}\spc{4}
+
+\begin{tcolorbox}
+    No. Silver provides an \qu{aging curve for hitter} graph, which shows a somewhat downwards-parabolic shape with a peak somewhere between 27 and 28 years old. This is consistent with Bill James' observation that \qu{the typical player continues to improve until he is in his late twenties, at which point his skills usually begin to atrophy, especially once he reaches his midthirties} (p. 81). There's a reason why it's called \qu{the aging \textit{curve},} not \qu{the aging \textit{line}.} Silver attributes this shape to \qu{the combination of physical attributes and mental attributes needed to play the game well [being] in the best balance} (p. 81).\\
+
+    But this is just the \textit{average curve.} If we look at individual aging patterns for different players, we see that the data is \textit{much} more noisy (p. 83). While there are theories for these variants (26, according to Gary Huckabay), Silver notes that the average model does not to \qu{much worse} than the variant-model(s).
+\end{tcolorbox}
+
+\intermediatesubproblem{How can baseball scouts do better than a prediction system like PECOTA?}\spc{6}
+
+\begin{tcolorbox}
+    Baseball scouts have real-time information that has not yet manifested in a stat-sheet. They also had a better understanding of metrics that are harder to quantify, such as mental fortitude and mindset. So it's partially a delay in the availability of data, and partially a subjective understanding of the players.
+\end{tcolorbox}
+
+\intermediatesubproblem{Why hasn't anyone (at the time of the writing of Silver's book) taken advantage of Pitch f/x data to predict future success?}\spc{6}
+
+\begin{tcolorbox}
+    At the time of Silver's writing, Pitch f/x was a relatively new technology, meaning forecasters lacked the long-term historical data necessary to understand how specific pitch metrics aged over a career. Without decades of data to make historical comparisons, models simply didn't have enough information to reliably separate the predictive signal from the noise.
+\end{tcolorbox}
+
+
+\end{enumerate}
+
+
+
+\problem{These are questions about the SVM.}
+
+\begin{enumerate}
+
+\easysubproblem{State the hypothesis set $\mathcal{H}$ inputted into the support vector machine algorithm. Is it different than the $\mathcal{H}$ used for $\mathcal{A}$ = perceptron learning algorithm?}
+
+\begin{tcolorbox}
+    The hypothesis set for the SVM algorithm is
+    $$\mathcal{H}=\{\indic{\bm{w}\cdot\bm{x}-b\ge0}:\bm{w}\in\mathbb{R}^{p},b\in\mathbb{R}\}$$
+    which is the same as the $\mathcal{H}$ used for the perceptron learning algorithm. In fact, if the Perceptron algorithm generates the solution $g_p=\mathcal{A}_p(\mathbb{D}, \mathcal{H})$ and the SVM generates the solution $g_{SVM}=\mathcal{A}_{SVM}(\mathbb{D}, \mathcal{H})$, then 
+    $$\{g_{SVM}\}\subseteq\{g_{p}\}$$
+    where $|\{g_{SVM}\}|=1$ and $|\{g_p\}|=\infty$ (to be notationally sacrilegious).
+\end{tcolorbox}
+
+\extracreditsubproblem{Prove the max-margin linearly separable SVM converges. State all assumptions. Write it on a separate page.}\spc{-0.5}
+
+\hardsubproblem{Let $\mathcal{Y} = \braces{-1,1}$. Rederive the cost function whose minimization yields the SVM line in the linearly separable case. }\spc{20}
+
+\begin{tcolorbox}
+    The length of the margin was found to be
+    $$m=\frac{2\delta}{||\bm{w}||}.$$
+    As a small side note: in class we resolved the overparameterization of the Hesse-Normal form of the upper and lower wedges by multiplying their equations by $c=\frac{1}{\delta}$, yielding
+    \begin{align*}
+        \bm{w}'\cdot\bm{x}-(b'+1)&=0\quad\text{for }l_U\\
+        \bm{w}'\cdot \bm{x}-(b'-1)&=0\quad\text{for }l_L
+    \end{align*}
+    Notice how this is the same constraint as selecting $\delta=1$. Now, the length of the margin is controlled by a single dial, $||\bm{w}||$, instead of also having a second dial of $\delta$. That is to say,
+    $$m=\frac{2}{||\bm{w}'||}.$$
+    Now the only maximization condition is to minimize $||\bm{w}'||$ instead of having to minimize the ratio $\frac{||\bm{w}||}{\delta}$. There are many geometric ways to imagine this. But I again, digress.\\
+
+    Another aside (before I digress again, which happens a lot), before continuing: we labeled $l_U$ and $l_L$ to represent an \qu{upper} and \qu{lower} wedge. But that is somewhat erroneous labeling. The \qu{upper} wedge is really the line that is closest to the $1$ labels, and the lower wedge is the line closest to the $0$ (now $-1$) labels. So they are not really \qu{upper} and \qu{lower} in the geometric sense. To prove this, we look at vectors that were incident on and orthogonal to the $l_U$ and $l_L$ lines:
+    \begin{align*}
+        \bm{z}_U&=\frac{b+\delta}{||\bm{w}||}\bm{w}_0\\
+        \bm{z}_L&=\frac{b-\delta}{||\bm{w}||}\bm{w}_0
+    \end{align*}
+    Notice that the $\bm{w}_0$ vector is always pointing towards the $1$ labels, by the way we constructed $\mathcal{H}$. If the $\bm{w}_0$ vector is pointed downwards, then $\bm{z}_U$ has a greater vertical depth than $\bm{z}_L$, implying that $l_U$ is \textit{lower} than $l_L$, contrary to their names.\\
+
+    This is somewhat relevant to the question because the $1$ labels are on the $l_U$ side, implying that the $\bm{x}_i$ points with labels $y_i=1$ must satisfy the inequality
+    \begin{align*}
+        \bm{w}'\cdot\bm{x}_i-(b'+1)&\ge0\\
+        \bm{w}'\cdot \bm{x}_i-b'&\ge1\\
+        \left(y_i\right)\left(\bm{w}'\cdot \bm{x}_i-b'\right)&\ge 1
+    \end{align*}
+    Similarly, for the $\bm{x}_j$ points with labels $y_j=-1$, the following equality must be satisfied:
+    \begin{align*}
+        \bm{w}'\cdot \bm{x}_j-(b'-1)&\le 0\\
+        \bm{w}'\cdot\bm{x}_j-b'&\le-1\\
+        -1\left(\bm{w}'\cdot\bm{x}_j-b'\right)&\ge1\\
+        \left(y_j\right)\left(\bm{w}'\cdot\bm{x}_j-b'\right)&\ge1
+    \end{align*}
+    Notice that both labels must satisfy the same equality. Therefore, the SVM must minimize the cost function $||\bm{w}||$ such that the following inequality is satisfied $\forall
+    i\in \{1,2,\ldots,n\}$:
+    $$(y_i)(\bm{w}'\cdot \bm{x}_i-b')\ge1$$
+    More specifically, we want to find
+    $$\boxed{\underset{\substack{\bm{w}'\in\mathbb{R}^p\\b'\in\mathbb{R}}}{\text{argmin}}\{||\bm{w}'||\}:(y_i)(\bm{w}'\cdot \bm{x}_i-b')\ge1\quad\forall i\in\{1,2,\ldots,n\}}$$
+\end{tcolorbox}
+
+\easysubproblem{Given your answer to (c) rederive the cost function using the \qu{soft margin} i.e. the hinge loss plus the term with the hyperparameter $\lambda$. This is marked easy since there is just one change from the expression given in class.}\spc{4}
+
+\begin{tcolorbox}
+    The hinge error $d_i$ is given by 
+    $$(y_i)(\bm{w}'\cdot \bm{x}_i'-b')=1-d_i$$
+    i.e. 
+    $$d_i=1-(y_i)(\bm{w}'\cdot\bm{x}_i'-b')$$
+    Since a negative $d_i$ value means that the $y_i$ point was correctly classified, we don't want to penalize the model. So we take $\text{max}(0,d_i)$. If $d_i$ is positive, the point was either misclassified by our hyperplane or it resides in the margin (very close to the boundary), so the model is penalized. The sum of hinge errors ($SHE$) is then given by $$SHE=\sum_{i=1}^n\text{max}(0, 1-(y_i)(\bm{w}'\cdot\bm{x}_i'-b'))$$
+    We would obviously like to minimize the SHE, but we should also maximize the margin just as before by minimizing $||\bm{w}'||$ as much as possible. We can prioritize the margin more than the minimization of the $SHE$ by adding a dial to $||\bm{w}'||$. We will use the hyperparameter $\lambda$ to choose its level of priority. Lastly, we use Vapnik's cost function, which sums this dialed $||\bm{w}||$ term with the average $SHE$:
+    $$\boxed{\frac{1}{n}\left(\sum_{i=1}^n\text{max}(0,1-(y_i)(\bm{w}'\cdot\bm{x}_i'-b'))\right)+\lambda||\bm{w}'||}$$
+\end{tcolorbox}
+
+\end{enumerate}
+
+
+
+\problem{These are questions are about the $k$ nearest neighbors (KNN) algorithm.}
+
+\begin{enumerate}
+
+\easysubproblem{Describe how the algorithm works. Is $k$ a \qu{hyperparameter}?}
+
+\begin{tcolorbox}
+    The KNN algorithm functions on the assumption that similar data $\bm{x}$ have similar labels $y$, i.e. that the same labels tend to cluster in certain regions of $\mathcal{X}$. The algorithm makes the prediction $\hat{y}^*=g(\bm{x}^*)$ based on the most frequently occurring label among the $k$ closest data points in $\mathbb{D}$. If $N_{\bm{x}^*}\subseteq\mathbb{D}$ is the collection of $k$ nearest data points to $\bm{x}^*$ such that $\abss{N_{\bm{x}^*}}=k$, then
+
+    $$g(\bm{x}^*)=\hat{y}^*=\text{mode}\left(\{y: (\bm{x},y)\in N_{\bm{x}^*}\}\right)$$
+    The selection for $k$ is arbitrary \textit{within bounds}; selecting $k=0$ would yield no prediction (you do not have information about $\hat{y}^*$ itself). $k=1$ is problematic on the occasion that an anomalous data point happens to reside closest to $\bm{x}^*$, or when the data are not sufficiently heterogeneous (predicting across $\mathcal{X}$ would then result in clustered data where that may not reflect reality). Selecting $k=n$ (all data points in $\mathbb{D}$) is synonymous with the null model, $g_0=\text{mode}(\{y: (\bm{x},y)\in\mathbb{D}\})$. Thus, the choice of $k$ should be carefully selected to capture the scope of clusters in the data.\\
+
+    To answer the question, yes, $k$ is a \qu{hyperparameter.} It is external to the model, i.e. it is not chosen based on $\mathbb{D}$ during the model's training.
+\end{tcolorbox}
+
+
+\hardsubproblem{[MA] Assuming $\mathcal{A} = $ KNN, describe the input $\mathcal{H}$ as best as you can.}
+
+\begin{tcolorbox}[colback = purple!10]
+    The previous answer is a good start. KNN returns a mode function, which must be of the form 
+
+    $$\text{mode}(\{y:(\bm{x},y)\in N_{\bm{x}^*}\}).$$
+    What we now need is to define the two hyperparameters that encode $N_{\bm{x}^*}$. One is $k$, which is the parameter determining the size of the neighborhood that the algorithm is looking at. The second one has not been defined thus far; what \qu{distance} are we looking at?\\
+    
+    In class we discussed the Manhattan and Euclidean distances, which were defined as
+    \begin{align*}
+        \sum_{j=1}^p|x^*_j-x_j|\\
+        \sqrt{\sum_{j=1}^p(x^*_j-x_j)^2}
+    \end{align*}
+    respectively. These are actually special cases of \textit{\href{https://en.wikipedia.org/wiki/Minkowski_distance}{Minkowski distances}}, $D_d(X,Y)$, which measure the distance between two points $X$ and $Y$. We define
+    $$D_d(\bm{x^*},\bm{x}):=\left(\sum_{j=1}^p|x^*_j-x_j|^d\right)^{1/d}$$
+    to be the distance metric of order $d$. Notice that $d=1$ corresponds to the Manhattan distance and $d=2$ denotes the Euclidean distance. In general, the parameter space of $d$ is $[1,\infty)$. As $d$ increases, the distance function becomes increasingly sensitive to larger gaps along any dimension of the vectors $\bm{x}^*$ and $\bm{x}$. As $d\to\infty$, we have the \href{https://en.wikipedia.org/wiki/Chebyshev_distance}{Chebyshev Distance}, which returns the greatest distance along any dimension between $\bm{x}^*$ and $\bm{x}$ (i.e. it is so sensitive to larger distances, that it \textit{becomes} the largest distance). That is computationally expensive, to put it lightly. The Chebyshev distance is simply found by returning the maximum value in the vector containing the distance of each dimension.\\
+
+    Now we must define the neighborhood $N_{\bm{x}^*}$. We want the closest $k$ data points such that the sum of our distances is minimized. Before we define the neighborhood, let us first define the indexing set $I^*\subseteq\{1,2,...,n\}$ that identifies the $k$ data points in $\mathbb{D}$ belonging to the neighborhood of $\bm{x}^*$, according to the distance parameter $d$. We define
+    $$I^*:=\underset{\substack{I\subseteq\{1,2,\ldots, n\}\\|I|=k}}{\text{argmin}}\left(\sum_{i\in I}D_d(\bm{x}^*,\bm{x}_i)\right)$$
+
+    And so the neighborhood is
+    
+    $$N_{\bm{x}^*}:=\left\{(\bm{x}_i,y_i)\in\mathbb{D}:i\in I^*\right\}$$
+
+    Notice that $I^*$ (and by extension, $N_{\bm{x}^*}$) addresses both hyperparameters $k$ and $d$. For the last step, let us define a function $h_{k,d}$ as follows:
+
+    $$h_{k,d}(\bm{x}^*):=\text{mode}(\{y:(\bm{x}_i,y_i)\in N_{\bm{x}^*}\})$$
+
+    where the parameters $k$ and $d$ encode $N_{\bm{x}^*}$. Finally, the hypothesis class is
+
+    $$\boxed{\mathcal{H}:=\{h_{k,d}:k\in\mathbb{N},d\in[1,\infty)\}}$$
+    This is the hypothesis class for the Minkowski-determined $k$-Nearest Neighbors algorithm. 
+\end{tcolorbox}
+
+\easysubproblem{When predicting on $\mathbb{D}$ with $k=1$, why should there be zero error? Is this a good estimate of future error when new data comes in? (Error in the future is called \emph{generalization error} and we will be discussing this later in the semester).}
+
+\begin{tcolorbox}
+    \qu{Predicting on $\mathbb{D}$} means picking a data instance $(\bm{x}_i,y_i)\in\mathbb{D}$ and predicting $g(\bm{x}_i)$. If $k=1$, then 
+    $$g_{1,d}(\bm{x}_i)=\text{mode}(\{y:(\bm{x},y)\in N_{\bm{x}_i}\})$$
+    Notice that $N_{\bm{x}_i}=\{(\bm{x}_i,y_i)\}$, since no matter the choice for $d$, the vector in $\mathbb{D}$ with the closest distance to $\bm{x}_i$ is $\bm{x}_i$ itself, with a distance of $0$ (assuming no two $\bm{x}_k$ and $\bm{x}_l$ are equal with conflicting labels). Therefore,
+    $$g_{1,d}(\bm{x}_i)=y_i$$
+    So the algorithm predicted $y_i$ itself, yielding an error of zero. So, it is telling us that the point is the point itself. How enlightening!\\
+
+    Now assume a new query point $\bm{x}^*$ comes in and we predict its label with $k=1$. As mentioned in part (a), it is possible that the nearest neighbor is an anomaly (noise), which would now propagate as we \qu{mutate} new data with the same label and causing \qu{zombie clusters.} Selecting a higher value for $k$ is robust choice and would curb these small zombie communities.
+
+    \begin{center}
+        \begin{tikzpicture}[
+        dot/.style={circle, fill=green!75!black, inner sep=2pt}, special1/.style={diamond, fill=green!75!black, draw=green!75!black, inner sep=1.5pt}, special2/.style={diamond, fill=blue, draw=blue, inner sep=1.5pt}
+        ]
+            \draw[<->, thick] (0, -2) -- (0, 2);
+            \draw[<->, thick] (-2, 0) -- (2, 0);
+            \node[special1] at (1,1){};
+            \node[special2] at (-1.5,1.5){};
+            \node[special2] at (-0.5, -1.5){};
+            \node[special2] at (1.5, -1){};
+            \node[] at (4.3, 0.5) {Predicting with $k=1$};
+            \node[] at (4, 0) {$\xlongrightarrow{\quad\quad}$};
+        \end{tikzpicture}
+        \begin{tikzpicture}[
+        dot/.style={circle, fill=green!75!black, inner sep=2pt}, special1/.style={diamond, fill=green!75!black, draw=green!75!black, inner sep=1.5pt}, special2/.style={diamond, fill=blue, draw=blue, inner sep=1.5pt}
+        ]
+            \node[circle, fill=green!50, inner sep=20pt] at (1,1) {};
+            \node[special1] at (1,1){};
+            \node[special2] at (-1.5,1.5){};
+            \node[special2] at (-0.5, -1.5){};
+            \node[special2] at (1.5, -1){};
+            \node[dot] at (1,0.2){};
+            \node[dot] at (0.2, 0.5){};
+            \node[dot] at (1.2, 0.5){};
+            \node[dot] at (1.4,1.2){};
+            \node[dot] at (0.8, 1.1){};
+            \draw[<->, thick] (0, -2) -- (0, 2);
+            \draw[<->, thick] (-2, 0) -- (2, 0);
+        \end{tikzpicture}
+    \end{center}
+    
+\end{tcolorbox}
+
+\end{enumerate}
+
+\problem{These are questions about the linear model with $p=1$.}
+
+\begin{enumerate}
+
+\easysubproblem{What does $\mathbb{D}$ look like in the linear model with $p=1$? What is $\mathcal{X}$? What is $\mathcal{Y}$?}
+\vspace{-2ex}
+
+\begin{tcolorbox}
+    $\mathbb{D}$ is a collection of data instances $<x_i,y_i>$ where $x_i,y_i\in\mathbb{R}$, i.e. $\mathcal{X}=\mathcal{Y}=\mathbb{R}$.
+\end{tcolorbox}
+
+\easysubproblem{Consider the line fit using the ordinary least squares (OLS) algorithm. Prove that the point $<\xbar, \ybar>$ is on this line. Use the formulas we derived in class.}\spc{3}
+
+\begin{tcolorbox}
+    \begin{align*}
+        g(\Bar{x})&=\cancel{{r\frac{S_y}{S_x}\Bar{x}}}+\Bar{y}-\cancel{r\frac{S_y}{S_x}\Bar{x}}\\
+        &=\boxed{\Bar{y}}
+    \end{align*}
+\end{tcolorbox}
+
+\intermediatesubproblem{Consider the line fit using OLS. Prove that the average prediction $\hat{y}_i := g(x_i)$ for $x_i \in \mathbb{D}$ is $\ybar$.}\spc{4}
+
+\begin{tcolorbox}
+    We want to show that
+    $$\frac{1}{n}\sum_{i=1}^ng(x_i)=\Bar{y}$$
+
+    We use the definition of $g(x_i)$:
+    \begin{align*}
+        \frac{1}{n}\sum_{i=1}^ng(x_i)&=\frac{1}{n}\sum_{i=1}^n\left[r\frac{S_y}{S_x}x_i+\Bar{y}-r\frac{S_y}{S_x}\Bar{x}\right]\\
+        &=\cancel{\frac{1}{n}}\cdot\cancel{n}\Bar{y}+\frac{1}{n}\sum_{i=1}^n\left[\left(r\frac{S_y}{S_x}(x_i-\Bar{x})\right)\right]\\
+        &=\Bar{y}+ r\frac{S_y}{S_x}\cdot\frac{1}{n}\left(\sum_{i=1}^n x_i-\sum_{i=1}^n\Bar{x}\right)\\
+        &=\Bar{y}+r\frac{S_y}{S_x}\cdot\frac{1}{n}\left(n\Bar{x}-n\Bar{x}\right)\\
+        &=\boxed{\Bar{y}}
+    \end{align*}
+\end{tcolorbox}
+
+\intermediatesubproblem{Consider the line fit using OLS. Prove that the average residual $e_i$ is 0 over $\mathbb{D}$.}
+
+\begin{tcolorbox}
+    We only need to show that the sum of residuals is zero 
+    $$\sum_{i=1}^n\left[y_i-g(x_i)\right]=0$$
+    (i.e. the average is not necessary).
+    \begin{align*}
+        \sum_{i=1}^n\left[y_i-g(x_i)\right]&=n\Bar{y}-\sum_{i=1}^ng(x_i)
+    \end{align*}
+    The previous question helps with this: we found that $\frac{1}{n}\sum_{i=1}^ng(x_i)=\Bar{y}$, so the sum above is $n\Bar{y}$.
+    $$\Longrightarrow n\Bar{y}-n\Bar{y}=0$$
+\end{tcolorbox}
+
+\intermediatesubproblem{Why is the RMSE usually a better indicator of predictive performance than $R^2$? Discuss in English.}
+
+\begin{tcolorbox}
+    $R^2$ is a unitless measure, to begin with. RMSE provides the error in the same units as the labels, making error analysis more intuitive. If $R^2=0.75$, for example, that tells you that the model explained 75\% of the variance. But it doesn't speak in units: were we off by $\$10$ or $\$10^6$? Additionally, assuming the model's errors are normally distributed, RMSE has the advantage of providing an approximate 95\% prediction interval: we can expect a new observation to roughly fall within $\hat{y}\pm 2\cdot RMSE$.
+\end{tcolorbox}
+
+\intermediatesubproblem{$R^2$ is commonly interpreted as \qu{proportion of the variance explained by the model} and proportions are constrained to the interval $\zeroonecl$. While it is true that $R^2 \leq 1$ for all models, it is not true that $R^2 \geq 0$ for all models. Construct an explicit example $\mathbb{D}$ and create a linear model $g(x) = w_0 + w_1 x$ whose $R^2 < 0$.}\spc{10}
+
+\begin{tcolorbox}
+    An $R^2$ value of $<0$ suggests that $SSE>SST$. That is to say,
+    $$\sum_{i=1}^n(y_i-g(x_i))^2>\sum_{i=1}^n(y_i-\Bar{y})^2$$
+    This is actually not possible if $g$ was found with the OLS algorithm. Let's come up with a bogus line for a dataset $\mathbb{D}$:
+
+    $$\mathbb{D}=\{<1,5>,<2,5>, <3,5>,<4,5>, <5,6>\}$$
+    Now suppose $g(x)=7+3x$. Then,
+    $$SSE=(5-10)^2+(5-13)^2+(5-16)^2+(5-19)^2+(6-22)^2=662$$
+    and
+    $$SST=(5-5.2)^2+(5-5.2)^2+(5-5.2)^2+(5-5.2)^2+(6-5.2)^2=0.8$$
+    implying that
+    $$R^2=1-\frac{662}{0.8}=-826.5$$
+    Which makes sense, because the model we chose does significantly worse than the null model.
+\end{tcolorbox}
+
+\hardsubproblem{You are given $\mathbb{D}$ with $n$ training points $<x_i, y_i>$ but now you are also given a set of weights $\bracks{w_1~w_2~ \ldots ~w_n}$ which indicate how costly the error is for each of the $i$ points. Rederive the least squares estimates $b_0$ and $b_1$ under this situation. Note that these estimates are called the \emph{weighted least squares regression} estimates. This variant $\mathcal{A}$ on OLS has a number of practical uses, especially in Economics. No need to simplify your answers like I did in class (i.e. you can leave in ugly sums).}\spc{12.5}
+
+\begin{tcolorbox}
+    Now we weigh each squared residual by $w_i$ as follows:
+    $$WSSE=\sum_{i=1}^nw_i(y_i-b_0-b_1x_i)^2.$$
+    We want to minimize this error metric. We follow the same derivation schema as the ordinary OLS algorithm. We first take the derivative with respect to $b_0$:
+    \begin{align*}
+        \frac{\partial}{\partial b_0}\left[\sum_{i=1}^nw_i(y_i-b_0-b_1x_i)^2\right]&=\sum_{i=1}^nw_i\frac{\partial}{\partial b_0}(y_i-b_0-b_1x_i)^2\\
+        &=-2\sum_{i=1}^nw_i(y_i-b_0-b_1x_i)\\
+        &=-2\left[\sum_{i=1}^nw_iy_i-b_0\sum_{i=1}^nw_i-b_1\sum_{i=1}^nw_ix_i\right]\\
+        &=-2\left[\sum_{i=1}^nw_iy_i-b_0n\Bar{w}-b_1\sum_{i=1}^nw_ix_i\right]
+    \end{align*}
+    We want to set this derivative to $0$ to minimize this error:
+    \begin{align*}
+        \sum_{i=1}^nw_iy_i-b_0n\Bar{w}-b_1\sum_{i=1}^nw_ix_i=0
+    \end{align*}
+    Solving for $b_0$, we get
+    $$b_0=\frac{1}{n\Bar{w}}\left[\sum_{i=1}^nw_iy_i-b_1\sum_{i=1}^nw_ix_i\right]$$
+    Now we want to take the partial derivative with respect to $b_1$:
+    \begin{align*}
+        \frac{\partial}{\partial b_1}\left[\sum_{i=1}^nw_i(y_i-b_0-b_1x_i)^2\right]&=\sum_{i=1}^nw_i\frac{\partial}{\partial b_1}(y_i - b_0-b_1x_i)^2\\
+        &=-2\sum_{i=1}^nw_ix_i(y_i-b_0-b_1x_i)\\
+        &=-2\left[\sum_{i=1}^nw_ix_iy_i-b_0\sum_{i=1}^nw_ix_i-b_1\sum_{i=1}^nw_ix_i^2\right]
+    \end{align*}
+    Again setting to zero, and substituting for the $b_0$ value we found above
+    \begin{align*}
+    \sum_{i=1}^nw_ix_iy_i-\left[\frac{1}{n\Bar{w}}\left[\sum_{i=1}^nw_iy_i-b_1\sum_{i=1}^nw_ix_i\right]\right]\sum_{i=1}^nw_ix_i-b_1\sum_{i=1}^nw_ix_i^2&=0\\
+    \sum_{i=1}^nw_ix_iy_i-\frac{1}{n\Bar{w}}\sum_{i=1}^nw_iy_i\sum_{i=1}^nw_ix_i+b_1\frac{1}{n\Bar{w}}\sum_{i=1}^nw_ix_i\sum_{i=1}^nw_ix_i-b_1\sum_{i=1}^nw_ix_i^2&=0\\
+    \sum_{i=1}^nw_ix_iy_i-\frac{1}{n\Bar{w}}\sum_{i=1}^nw_iy_i\sum_{i=1}^nw_ix_i+b_1\frac{1}{n\Bar{w}}\left(\sum_{i=1}^nw_ix_i\right)^2-b_1\sum_{i=1}^nw_ix_i^2&=0\\
+    \sum_{i=1}^nw_ix_iy_i-\frac{1}{n\Bar{w}}\sum_{i=1}^nw_iy_i\sum_{i=1}^nw_ix_i+b_1\left[\frac{1}{n\Bar{w}}\left(\sum_{i=1}^nw_ix_i\right)^2-\sum_{i=1}^nw_ix_i^2\right]&=0
+    \end{align*}
+    and solving for $b_1$,
+    $$
+        b_1\left[\frac{1}{n\Bar{w}}\left(\sum_{i=1}^nw_ix_i\right)^2-\sum_{i=1}^nw_ix_i^2\right]=\frac{1}{n\Bar{w}}\sum_{i=1}^nw_iy_i\sum_{i=1}^nw_ix_i-\sum_{i=1}^nw_ix_iy_i$$
+    $$\implies b_1=\frac{\frac{1}{n\Bar{w}}\sum_{i=1}^nw_iy_i\sum_{i=1}^nw_ix_i-\sum_{i=1}^nw_ix_iy_i}{ \frac{1}{n\Bar{w}}\left(\sum_{i=1}^nw_ix_i\right)^2-\sum_{i=1}^nw_ix_i^2}$$
+    To clean it up, we can multiply the numerator and denominator by $n\Bar{w}$:
+    $$b_1=\frac{\sum_{i=1}^nw_iy_i\sum_{i=1}^nw_ix_i-n\Bar{w}\sum_{i=1}^nw_ix_iy_i}{\left(\sum_{i=1}^nw_ix_i\right)^2-n\Bar{w}\sum_{i=1}^nw_ix_i^2}$$
+    Looking closely at the numerator and denominator, they resemble weighted versions of sample covariance and sample variance, respectively. We can multiply the numerator and denominator by $-1$ to see this a little more clearly:
+
+    $$b_1=\frac{n\Bar{w}\sum_{i=1}^nw_ix_iy_i-\sum_{i=1}^nw_iy_i\sum_{i=1}^nw_ix_i}{n\Bar{w}\sum_{i=1}^nw_ix_i^2-\left(\sum_{i=1}^nw_ix_i\right)^2}$$
+    
+    And so our weighted OLS model is
+    $$g(x)=b_0+b_1x$$
+    where
+    
+    \begin{empheq}[box=\fbox]{align*}
+    b_0&=\frac{1}{n\Bar{w}}\left[\sum_{i=1}^nw_iy_i-b_1\sum_{i=1}^nw_ix_i\right]\\
+    b_1&=\frac{ n\Bar{w}\sum_{i=1}^nw_ix_iy_i-\sum_{i=1}^nw_iy_i\sum_{i=1}^nw_ix_i}{ n\Bar{w}\sum_{i=1}^nw_ix_i^2-\left(\sum_{i=1}^nw_ix_i\right)^2}
+    \end{empheq}
+\end{tcolorbox}
+
+\intermediatesubproblem{Interpret the ugly sums in the $b_0$ and $b_1$ you derived above and compare them to the $b_0$ and $b_1$ estimates in OLS. Does it make sense each term should be altered in this matter given your goal in the weighted least squares?}\spc{5}
+
+\begin{tcolorbox}
+    Let's do a direct comparison of each term. Recall that the $b_0$ and $b_1$ terms for the ordinary OLS are
+    $$b_0=\Bar{y}-\frac{\sum_{i=1}^nx_iy_i-n\Bar{x}\Bar{y}}{\sum_{i=1}^nx_i^2-n\Bar{x}^2}\Bar{x}$$
+    $$b_1=\frac{\sum_{i=1}^nx_iy_i-n\Bar{x}\Bar{y}}{\sum_{i=1}^nx_i^2-n\Bar{x}^2}$$
+    \textbf{The $\bm{b_0}$ term}: Let's look at one of the terms $$\frac{1}{n\Bar{w}}\sum_{i=1}^nw_iy_i\quad\text{versus}\quad \Bar{y}$$
+    Let's rewrite the terms to see the difference more clearly:
+    $$\sum_{i=1}^n\frac{w_i}{\Bar{w}}\cdot\frac{y_i}{n}\quad\text{versus}\quad \sum_{i=1}^n\frac{y_i}{n}$$
+    We can look at $y_i/n$ as each label's contribution to the average. By multiplying each term by $w_i/\Bar{w}$, we are adjusting how much each label contributes to the \textit{weighted} average according to its weight.\\
+    
+    The same can be said for $\Bar{x}$, which appears in the weighted OLS $b_0$ term as $\frac{1}{n\Bar{w}}\sum w_ix_i$.\\
+    
+    \textbf{The $\bm{b_1}$ term}: Let's look at the numerators (regarding sample covariance), and we can analogously make the same conclusion for the denominators (regarding variance):
+    $$\sum_{i=1}^nw_ix_iy_i-\frac{1}{n\Bar{w}}\sum_{i=1}^nw_iy_i\sum_{i=1}^nw_ix_i\quad\text{versus}\quad \sum_{i=1}^nx_iy_i-n\Bar{x}\Bar{y}$$
+    Firstly notice the similarity between the following two terms:
+    $$\sum_{i=1}^nw_ix_iy_i\text{ and } \sum_{i=1}^nx_iy_i$$
+    This is almost the same as what was happening with $w_i/\Bar{w}$, except now each point is contributing with a weight of $w_i$ (since we are not dealing with averages).\\
+
+    Before comparing the other two terms, let us rewrite
+    $$\frac{1}{n\Bar{w}}\sum_{i=1}^nw_iy_i\sum_{i=1}^nw_ix_i=n\Bar{w}\frac{1}{n^2\Bar{w}^2}\sum_{i=1}^nw_iy_i\sum_{i=1}^nw_ix_i$$
+    $$=n\Bar{w}\sum_{i=1}^n\frac{w_i}{\Bar{w}}\cdot\frac{y_i}{n}\sum_{i=1}^n\frac{w_i}{\Bar{w}}\cdot\frac{x_i}{n}$$
+\end{tcolorbox}
+
+%\hardsubproblem{[MA] In class we talked about $x_{raw} \in \braces{\text{red}, \text{green}}$ and the OLS model was the sample average of the inputted $x$ where $b_0 = \ybar_r$ and $b_1 = \ybar_g - \ybar_r$. Reparameterize $\mathcal{H} = \braces{w_1\indic{x_{raw} =~\text{red}}  + w_2 \indic{x_{raw} =~\text{green}}~:~ w_1, w_2 \in \reals}$ and prove that the OLS estimates are $b_1 = \ybar_r$ and $b_2 = \ybar_g$.}\spc{20}
+
+\extracreditsubproblem{In class we talked about $x_{raw} \in \braces{\text{red}, \text{green}}$ and the OLS model was the sample average of the inputted $x$. Imagine if you have the additional constraint that $x_{raw}$ is ordinal e.g. $x_{raw} \in \braces{\text{low}, \text{high}}$ and you were forced to have a model where $g$(low) $\leq$ $g$(high). Write about an algorithm $\mathcal{A}$ that can solve this problem.}\spc{10}
+
+\begin{tcolorbox}[colback = purple!10]
+    If I understood this problem correctly, the regression line is essentially forced to have a non-negative slope, i.e. $w_1\ge0$. So we have an OLS with the constraint that $w_1\ge0$. Of course, this is assuming that the categories are encoded with real numbers (I will then address when this is not the case). Suppose low is encoded with $a$, and high is encoded with $b>a$.\\
+
+    \textbf{Dummy Encoding Version}\\
+    We can fix the slope to be non-negative by assigning $w_1=\text{max}\left(0,r\frac{S_y}{S_x}\right)$. By extension, we have $w_0=\Bar{y}-\text{max}(0,r\frac{S_y}{S_c})\Bar{x}$. Thus, we would have
+    $$g(x)=\text{max}\left(0,r\frac{S_y}{S_x}\right)x+\Bar{y}-\text{max}\left(0,r\frac{S_y}{S_x}\right)\Bar{x}$$
+
+    \textbf{Pure Ordinal Categorical Version}\\
+    The reason I even mentioned the version using dummy encoding is because I wanted to demonstrate what would happen if $g(\text{low})>g(\text{high})$. In the dummy case, the $w_1$ term would become zero, making the predicted outcome $\Bar{y}$ in all cases. So $\mathcal{A}$ would be:
+    \begin{enumerate}
+        \item If $\Bar{y}_{\text{low}}\le\Bar{y}_{\text{high}}$, then $g(\text{low})=\Bar{y}_{\text{low}}$ and $g(\text{high})=\Bar{y}_{\text{high}}$.
+        \item If $\Bar{y}_{\text{low}}>\Bar{y}_{\text{high}}$, then $g(\text{low})=g(\text{high})=\Bar{y}$.
+    \end{enumerate}
+    This makes intuitive sense as well. If you're forcing the \qu{slope} to be non-negative, what's the next best thing you can do if it was supposed to be negative? You choose 0, because any greater slope would be a greater deviation from the OLS line, which was proven to be the best fit (from the least-squares perspective).
+\end{tcolorbox}
+
+\end{enumerate}
+
+\problem{These are questions about association and correlation.}
+
+
+\begin{enumerate}
+
+\easysubproblem{Give an example of two variables that are both correlated and associated by drawing a plot.}\spc{7}
+
+\begin{tcolorbox}
+    \begin{center}
+    \begin{tikzpicture}
+        \begin{axis}[
+            xlabel={$x$},
+            ylabel={$y$},
+            xmin=0, xmax=9,
+            ymin=0, ymax=15,
+            axis lines=center,
+            enlargelimits=true
+        ]
+        \addplot [
+            only marks, 
+            mark=*, 
+            color=magenta,
+            domain=-0 : 9, 
+            samples=20
+        ] {2*x+1+rand};
+        \addplot[domain = 0 : 10, color = black, thick] {2*x+1};
+    \end{axis}
+    \end{tikzpicture}
+    \end{center}
+\end{tcolorbox}
+
+\easysubproblem{Give an example of two variables that are not correlated but are associated by drawing a plot.}\spc{7}
+
+\begin{tcolorbox}
+    \begin{center}
+    \begin{tikzpicture}
+        \begin{axis}[
+            xlabel={$x$},
+            ylabel={$y$},
+            xmin=-5, xmax=5,
+            ymin=0, ymax=15,
+            axis lines=center,
+            enlargelimits=true
+        ]
+        \addplot [
+            only marks, 
+            mark=*, 
+            color=magenta,
+            domain=-5 : 5, 
+            samples=40
+        ] {x^2 + 1.5*rand};
+        \addplot[domain = -5 : 5, color = black, thick] {x^2};
+    \end{axis}
+    \end{tikzpicture}
+    \end{center}
+\end{tcolorbox}
+
+\easysubproblem{Give an example of two variables that are not correlated nor associated by drawing a plot.}\spc{7}
+
+\begin{tcolorbox}
+    \begin{center}
+    \begin{tikzpicture}
+        \begin{axis}[
+            xlabel={$x$},
+            ylabel={$y$},
+            xmin=-5, xmax=5,
+            ymin=0, ymax=15,
+            axis lines=center,
+            enlargelimits=true
+        ]
+        \addplot [
+            only marks, 
+            mark=*, 
+            color=magenta,
+            domain=-6:6, 
+            samples=40
+        ] {8*rand+7.5};
+    \end{axis}
+    \end{tikzpicture}
+    \end{center}
+\end{tcolorbox}
+
+\easysubproblem{Can two variables be correlated but not associated? Explain.}\spc{7}
+
+\begin{tcolorbox}
+    No. Association means that there is some statistic dependence between two variables. By definition, correlation \textit{is} a statistic dependence between $X$ and $Y$: it's a \textit{linear} relationship. As $X$ increases, $Y$ must proportionally increase with it. So if two variables are correlated, they must also be associated.
+\end{tcolorbox}
+
+\end{enumerate}
+
+
+
+\end{document}
