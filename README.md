@@ -2,7 +2,7 @@
 My work for MATH 342W (Spring 2026).
 
 ## Theory Homeworks:
-Homework 1, due 2/7 ([view](https://github.com/rowidazaid/QC_MATH_342/tree/main/homeworks/hw01)).
+Homework 1, due 2/7 ([view](https://github.com/rowidazaid/QC_MATH_342/tree/main/homeworks/hw01)).<br>
 Homework 2, due 2/22 ([view](https://github.com/rowidazaid/QC_MATH_342/tree/main/homeworks/hw02)).
 
 ## Lab Homeworks:
