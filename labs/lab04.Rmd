@@ -1,0 +1,648 @@
+---
+title: "Lab 4 MATH 342W"
+author: "Rowida Zaid"
+output: pdf_document
+---
+
+## Regression via OLS with one feature
+
+Let's quickly recreate the sample data set from the practice lecture:
+
+```{r}
+set.seed(1984)
+n = 20
+x = runif(n)
+beta_0 = 3
+beta_1 = -2
+```
+
+Compute h^* as `h_star_x`, then draw epsilon from an iid N(0, 0.33^2) distribution as `epsilon`, then compute the vector y.
+
+```{r}
+h_star_x = beta_0 + beta_1 * x
+epsilon = rnorm(n, mean = 0, sd = 0.33)
+y = h_star_x + epsilon
+```
+
+Graph the data by running the following chunk:
+
+```{r}
+pacman::p_load(ggplot2)
+simple_df = data.frame(x = x, y = y)
+simple_viz_obj = ggplot(simple_df, aes(x, y)) + 
+  geom_point(size = 2)
+simple_viz_obj
+```
+
+Does this make sense given the values of beta_0 and beta_1?
+
+ANSWER: Yes, the data seem to follow the line y = -2x + 3
+
+Write a function `my_simple_ols` that takes in a vector `x` and vector `y` and returns a list that contains the `b_0` (intercept), `b_1` (slope), `yhat` (the predictions), `e` (the residuals), `SSE`, `SST`, `MSE`, `RMSE` and `Rsq` (for the R-squared metric). Internally, you can only use the functions `sum` and `length` and other basic arithmetic operations. You should throw errors if the inputs are non-numeric or not the same length. You should also name the class of the return value `my_simple_ols_obj` by using the `class` function as a setter. No need to create ROxygen documentation here.
+
+```{r}
+my_simple_ols = function(x, y){
+  
+  n_x = length(x)
+  n_y = length(y)
+  
+  if(!is.numeric(x)){
+    stop("x is not numeric.")
+  } else if(!is.numeric(y)){
+    stop("y is not numeric.")
+  } else if(n_x != n_y){
+    stop("Vectors have conflicting sizes.")
+  }
+  
+  #preliminary calculations
+  x_bar = sum(x) / n_x
+  y_bar = sum(y) / n_y
+  
+  S_xy = sum(x * y) - (n_x * x_bar * y_bar)
+  S_x_squared = sum(x ^ 2) - n_x * (x_bar ^ 2)
+  
+  #return values
+  b_1 = S_xy / S_x_squared
+  b_0 = y_bar - b_1 * x_bar
+  yhat = b_0 + b_1 * x
+  e = y - yhat
+  SSE = sum(e ^ 2)
+  SST = sum((y - y_bar) ^ 2)
+  MSE = (1 / (n_x - 2)) * SSE
+  RMSE = sqrt(MSE)
+  Rsq = 1 - (SSE / SST)
+  
+  ols_obj = list(b_0 = b_0, 
+                 b_1 = b_1, 
+                 yhat = yhat, 
+                 e = e, 
+                 SSE = SSE, 
+                 SST = SST, 
+                 MSE = MSE, 
+                 RMSE = RMSE, 
+                 Rsq = Rsq)
+  
+  class(ols_obj) = "my_simple_ols_obj"
+  ols_obj
+}
+```
+
+Verify your computations are correct for the vectors `x` and `y` from the first chunk using the `lm` function in R:
+
+```{r}
+lm_mod = lm(y ~ x, simple_df)
+my_simple_ols_mod = my_simple_ols(x, y)
+#run the tests to ensure the function is up to spec
+pacman::p_load(testthat)
+expect_equal(my_simple_ols_mod$b_0, as.numeric(coef(lm_mod)[1]), tol = 1e-4)
+expect_equal(my_simple_ols_mod$b_1, as.numeric(coef(lm_mod)[2]), tol = 1e-4)
+expect_equal(my_simple_ols_mod$RMSE, summary(lm_mod)$sigma, tol = 1e-4)
+expect_equal(my_simple_ols_mod$Rsq, summary(lm_mod)$r.squared, tol = 1e-4)
+```
+
+Verify that the average of the residuals is 0 using the `expect_equal`. Hint: use the syntax above.
+
+```{r}
+avg_e = sum(my_simple_ols_mod$e) / length(x)
+expect_equal(avg_e, 0, tol = 1e-4)
+```
+
+Create the $X$ matrix for this data example. Make sure it has the correct dimension.
+
+```{r}
+X = cbind(rep(1, length(x)), x)
+```
+
+Use the `model.matrix` function to compute the matrix `X` and verify it is the same as your manual construction.
+
+```{r}
+model.matrix(lm_mod)
+X
+```
+
+Create a prediction method `g` that takes in a vector `x_star` and `my_simple_ols_obj`, an object of type `my_simple_ols_obj` and predicts y values for each entry in `x_star`. 
+
+```{r}
+g = function(my_simple_ols_obj, x_star){
+  b_0 = my_simple_ols_obj$b_0
+  b_1 = my_simple_ols_obj$b_1
+  b_0 + b_1 * x_star
+}
+```
+
+Use this function to verify that when predicting for the average x, you get the average y.
+
+```{r}
+expect_equal(g(my_simple_ols_mod, mean(x)), mean(y), tol = 1e-4)
+```
+
+
+In class we spoke about error due to ignorance, misspecification error and estimation error. Show that as n grows, estimation error shrinks. Let us define an error metric that is the difference between b_0 and b_1 and beta_0 and beta_1. How about ||b - beta||^2 where the quantities are now the vectors of size two. Show as n increases, this shrinks. 
+
+```{r}
+beta_0 = 3
+beta_1 = -2
+beta = c(beta_0, beta_1)
+
+ns = c(10, 100, 1000, 10000)
+errors = array(NA, length(ns))
+for (i in 1 : length(ns)) {
+  n = ns[i]
+  x = runif(n)
+  h_star_x = beta_0 + beta_1 * x 
+  epsilon = rnorm(n, mean = 0, sd = 0.33)
+  y = h_star_x + epsilon
+  
+  yhat = my_simple_ols(x, y)
+  b_0 = yhat$b_0
+  b_1 = yhat$b_1
+  b = c(b_0, b_1)
+  
+  errors[i] = sum((beta - b)^2)
+}
+errors
+```
+
+
+#The OG: Galton's Regression
+
+
+We are now going to repeat one of the first linear model building exercises in history --- that of Sir Francis Galton in 1886. First load up package `HistData`.
+
+```{r}
+pacman::p_load(HistData)
+```
+
+In it, there is a dataset called `Galton`. Load it up.
+
+```{r}
+data(Galton)
+```
+
+You now should have a data frame in your workspace called `Galton`. Summarize this data frame and write a few sentences about what you see. Make sure you report n, p and a bit about what the columns represent and how the data was measured. See the help file `?Galton`.
+p is 1 and n is 928 the number of observations  
+
+```{r}
+pacman::p_load(skimr)
+skim(Galton)
+?Galton
+```
+
+This is a dataset collected by Sir Francis Galton of the heights (in inches) of n = 928 children and 205 mothers and fathers (suggesting some sibling data). An important (but tangential) caveat noted in the details of ?Galton is that Galton multiplied the heights of females by 1.08 before tabulation to "compensate for sex differences." The observation (y) is the height of the child, and the single feature (p = 1) is the average height of that child's parents. From the skim data, the average child's height was 68.08847 inches, and the average mean height of the parents was 68.30819. The Tukey five number summary is also very similar for both. While this does not guarantee association between x and y, we should expect, given our knowledge/intuition of biology, that the data will be positively correlated. But that is something we need to confirm with OLS.
+
+Find the average height (include both parents and children in this computation).
+
+```{r}
+avg_height = mean(c(Galton$parent, Galton$child))
+x_bar = mean(Galton$parent)
+y_bar = mean(Galton$child)
+```
+
+If you were predicting child height from parent and you were using the null model, what would the RMSE be of this model be?
+
+```{r}
+sqrt(sum((Galton$parent - mean(Galton$parent))^2) * (1/(length(Galton$parent) - 2)))
+```
+
+Note that in Math 241 you learned that the sample average is an estimate of the "mean", the population expected value of height. We will call the average the "mean" going forward since it is probably correct to the nearest tenth of an inch with this amount of data.
+
+Run a linear model attempting to explain the childrens' height using the parents' height. Use `lm` and use the R formula notation. Compute and report b_0, b_1, RMSE and R^2. 
+
+```{r}
+ols_height = lm(child ~ parent, Galton)
+b_0 = ols_height$coef[1]
+b_1 = ols_height$coef[2]
+RMSE = summary(ols_height)$sigma
+Rsq = summary(ols_height)$r.squared
+```
+
+Interpret all four quantities: b_0, b_1, RMSE and R^2. Use the correct units of these metrics in your answer.
+
+ANSWER:
+b_0 = 23.94153 is just the offset/bias of the line.
+b_1 = 0.6462906 means that for every 1 inch increase in the height of the parents, the child will be 0.6462906 inches taller. There is a
+positive correlation.
+RMSE = 2.238547 inches. Assuming the residuals are normally distributed, this means we can expect the height of a child to be within plus or
+minus ~4.5 inches.
+Rsq = 0.2104629. This means ~21% of the variance is explained by our model.
+
+How good is this model? How well does it predict? Discuss.
+
+ANSWER: It doesn't seem great. Only ~21% of the variability in the data was explained by the model, which is not a drastic improvement from
+the null model. Additionally, the RMSE offers a confidence interval of +/- 4.5 inches (~9 inch width) which is not good in
+human-height-terms.
+
+
+Is it reasonable to assume that parents and their children have the same height? Explain why this is reasonable using basic biology and common sense.
+
+ANSWER: Height is a hereditary trait, so it's reasonable to assume that a child's height will be approximately similar to the parents'
+heights. But definitely not the "same" height. Firstly, genetics is only part of the picture. There are also environmental factors like
+nutrition and overall health. And then there is the chance of a random mutation (dwarfism, for example). And height is a polygenic trait,
+meaning many genes interact with each other to influence height. So it's possible that some combination from the mother and father causes
+different kinds of interactions between genes. All of these factors reasonably explain the high RMSE and low R^2 values.
+
+If they were to have the same height and any differences were just random noise with expectation 0, what would the values of beta_0 and beta_1 be?
+
+ANSWER: This situation is essentially saying y is approximately equal to x. Well, that's the line of regression then. y = x. That makes
+beta_0 = 0 and beta_1 = 1.
+
+Let's plot (a) the data in D as black dots, (b) your least squares line defined by b_0 and b_1 in blue, (c) the theoretical line beta_0 and beta_1 if the parent-child height equality held in red and (d) the mean height in green.
+
+```{r}
+pacman::p_load(ggplot2)
+ggplot(Galton, aes(x = parent, y = child)) + 
+  geom_point() + 
+  geom_jitter() +
+  geom_abline(intercept = b_0, slope = b_1, color = "blue", size = 1) +
+  geom_abline(intercept = 0, slope = 1, color = "red", size = 1) +
+  #note about the following line: we were asked to plot the global average of the data, as I calculated earlier (avg_height)
+  #but the null model actually utilizes the mean of the labels (height of children) - minor difference here, but conceptually significant.
+  geom_abline(intercept = y_bar, slope = 0, color = "darkgreen", size = 1) +
+  xlim(63.5, 72.5) + 
+  ylim(63.5, 72.5) +
+  coord_equal(ratio = 1)
+```
+
+Fill in the following sentence: 
+
+TO-DO: Children of short parents became ... on average and children of tall parents became ... on average.
+
+ANSWER: taller - shorter
+
+Why did Galton call it "Regression towards mediocrity in hereditary stature" which was later shortened to "regression to the mean"?
+
+ANSWER: Because shorter parents tend to have children that are taller than them, whereas taller parents tend to have children that are
+shorter than them. In statistical terms, the height of the children tend to "regress" (fall back) towards the center.
+
+Why should this effect be real?
+
+ANSWER; Well, what if it wasn't? Suppose there are an even number of data points above and below each predicted point (sum of y - y_hat
+approx. eq. 0). Now imagine what happens to the next generation. If the shorter people have children with each other (which is pretty
+reasonable), then there will be even shorter people, and more of them. The same can be said of the taller people. As more generations pass,
+the data will essentially spread across the line, meaning we will eventually get people 2 feet and 10 feet tall...which is bogus!
+
+You now have unlocked the mystery. Why is it that when modeling with y continuous, everyone calls it "regression"? Write a better, more descriptive and appropriate name for building predictive models with y continuous.
+
+ANSWER: That's a great question. Why does everyone call it regression? Seems to be purely historical - we may blame Galton (to be fair to
+him, he didn't ask for it). We shouldn't call it regression because not all lines modeled with OLS will exhibit "regressive" properties.
+Perhaps we should just call it "linear fitting," because we're fitting a line to the data. Or "linear modeling."
+
+If you were predicting child height from parent and you were using the null model, what would the Rsq be of this model? Compute from first principles.
+
+```{r}
+null_SSE = sum((Galton$child - y_bar)^2)
+null_SST = sum((Galton$child - y_bar)^2)
+Rsq = 1 - null_SSE / null_SST
+```
+
+Note that in Math 241 you learned that the sample average is an estimate of the "mean", the population expected value of height. We will call the average the "mean" going forward since it is probably correct to the nearest tenth of an inch with this amount of data.
+
+Run a linear model attempting to explain the childrens' height using the parents' height. Use `lm` and use the R formula notation. Compute and report RMSE and R^2. 
+
+```{r}
+children_height = lm(child ~ parent, Galton)
+RMSE = summary(children_height)$sigma
+Rsq = summary(children_height)$r.squared
+```
+
+What percentage of the variance was explained?
+
+ANSWER: ~21.04629
+
+Is this percentage of the variance explained "good"?
+
+ANSWER: Not really. I believe this is a repeat question. 
+
+Find a 95\% reasonable interval for a child's height who's mother-father-average height is 70in.
+
+```{r}
+CI_2_SD = c(70 - 2 * RMSE, 70 + 2 * RMSE)
+```
+
+Now convert the units from inches to feet in the dataset D. Run the regression again and report RMSE and R^2
+
+```{r}
+Galton_feet = trunc(Galton / 12)
+Galton_feet_and_inches = Galton_feet + (Galton - Galton_feet * 12)/12
+ols_feet = lm(child ~ parent, Galton_feet_and_inches)
+RMSE_feet = summary(ols_feet)$sigma
+Rsq_feet = summary(ols_feet)$r.squared
+```
+
+Why did RMSE change but Rsq did not change?
+
+ANSWERRMSE measures in the same unit as the labels and Rsq is a unitless measure. The RMSE is actually the same but in different units
+(feet).
+
+Clear the workspace
+
+```{r}
+rm(list = ls())
+```
+
+Extra credit but required for masters students: create a dataset D and a model that can give you R^2 arbitrarily close to 1 i.e. approximately 1 - epsilon but RMSE arbitrarily high i.e. approximately M.
+
+```{r}
+epsilon = 0.01
+M = 1000
+
+n = 100
+
+#you can show that as max -> inf, R^2 -> 1
+x = runif(n, min = 0, max = 100000)
+
+y = x + rnorm(n, mean = 0, sd = M)
+Xy = data.frame(x, y)
+ols_model = lm(y ~ x, Xy)
+RMSE = summary(ols_model)$sigma
+Rsq = summary(ols_model)$r.squared
+```
+
+Create a dataset D which we call `Xy` such that the linear model has R^2 about 0\% but x, y are clearly dependent.
+
+```{r}
+epsilon = 0.01
+n = 100
+x = rep(runif(n, min = 0, max = 10), 2)
+
+#some options for y; "symmetry" clearly works for a uniformly distributed feature space
+y = c(sqrt(x[1 : n]), -1 * sqrt(x[(n + 1) : (2 * n)])) + (epsilon * rnorm(n * 2, 0, 10))
+y = sin(x)
+y = c(sqrt(100-x[1 : n]^2), - 1 * sqrt(100 - x[(n + 1) : (2 * n)]^2)) + 10 #semi-circle, not parabola
+
+length(x)
+length(y)
+
+#first check that Rsq is around zero
+summary(lm(y ~ x))$r.squared
+#now check dependence AKA "association" visually
+ggplot(data.frame(x = x, y = y)) + geom_point(aes(x = x, y = y))
+```
+
+Clear the workspace
+
+```{r}
+rm(list = ls())
+```
+
+# Multivariate linear regression
+
+Write a function `my_ols` that takes in `X`, a matrix with with p columns representing the feature measurements for each of the n units, a vector of n responses `y` and returns a list that contains the `b`, the p+1-sized column vector of OLS coefficients, `yhat` (the vector of n predictions), `e` (the vector of n residuals), `df` for degrees of freedom of the model, `SSE`, `SST`, `MSE`, `RMSE` and `Rsq` (for the R-squared metric). Internally, you cannot use `lm` or any other package; it must be done manually. You should throw errors if the inputs are non-numeric or not the same length. Or if `X` is not otherwise suitable. You should also name the class of the return value `my_ols` by using the `class` function as a setter. No need to create ROxygen documentation here.
+
+
+```{r}
+my_ols = function(X, y){
+  X = cbind(1, X)
+  Xt = t(X)
+  
+  if(nrow(X) != length(y)){
+    stop(paste("Missing data? X has ", nrow(X), " rows, y has ", length(y), " rows"))
+  } else if(ncol(X) == 0 || nrow(X) == 0){
+    stop("Empty matrix.")
+  }
+  
+  n = nrow(X)
+  p_plus_one = ncol(X)
+  
+  b = tryCatch({
+    solve(Xt %*% X) %*% Xt %*% y
+  }, error = function(e) {
+    stop("X is singular.")
+  })
+  yhat = X %*% b
+  e = y - yhat
+  df = n - p_plus_one
+  SSE = sum(e ^ 2)
+  SST = sum((y - mean(y)) ^ 2)
+  MSE = SSE / df
+  RMSE = sqrt(MSE)
+  Rsq = 1 - (SSE / SST)
+  
+  ols_obj = list(
+    b = b,
+    yhat = yhat,
+    e = e,
+    df = df,
+    SSE = SSE,
+    SST = SST,
+    MSE = MSE,
+    RMSE = RMSE,
+    Rsq = Rsq
+  )
+  class(ols_obj) = 'my_ols'
+  ols_obj
+}
+```
+
+Verify that the OLS coefficients for the `Type` of cars in the cars dataset gives you the same results as we did in class (i.e. the ybar's within group). 
+
+```{r}
+cars = MASS::Cars93
+X = model.matrix(~Type, cars)
+y = cars$Price
+my_ols(X[, -1] , y)$b
+
+?model.matrix
+lm(Price ~ Type, cars)
+```
+
+
+Create a prediction method `g` that takes in a vector `x_star` and the dataset D i.e. `X` and `y` and returns the OLS predictions. Let `X` be a matrix with with p columns representing the feature measurements for each of the n units
+
+```{r}
+g = function(x_star, X, y){
+  b = my_ols(X, y)$b
+  x_star = c(1, x_star)
+  y_star = x_star %*% b
+  y_star
+}
+```
+
+
+Load up the famous iris dataset. We are going to do a different prediction problem. Imagine the only input x is Species and you are trying to predict y which is Petal.Length. A reasonable prediction is the average petal length within each Species. Prove that this is the OLS model by fitting an appropriate `lm` and then using the predict function to verify.
+
+```{r}
+data(iris)
+```
+
+Construct the design matrix with an intercept, X without using `model.matrix`.
+
+```{r}
+X = cbind(1, as.numeric(iris$Species == 'versicolor'), as.numeric(iris$Species == 'virginica'))
+```
+
+We now load the diamonds dataset. Skim the dataset using skimr or summary. What is the datatype of the color feature?
+
+
+```{r}
+rm(list = ls())
+pacman::p_load(ggplot2, skimr)
+diamonds = ggplot2::diamonds
+
+summary(diamonds)
+class(diamonds$color)
+#ordered factor
+```
+
+Find the levels of the color feature.
+
+```{r}
+levels(diamonds$color)
+```
+
+Create new feature in the diamonds dataset, `color_as_numeric`, which is color expressed as a continuous interval value. 
+
+```{r}
+diamonds$color_as_numeric = as.numeric(diamonds$color)
+```
+
+Use that converted feature as the one predictor in a regression. How well does this regression do as measured by RMSE?
+
+ANSWER: Considering a mean price of $3933, with a min of 326 and a max of 18823, an RMSE of ~3930 is quite poor.
+
+```{r}
+price_canu = lm(price ~ color_as_numeric, diamonds)
+summary(price_canu)$sigma
+summary(diamonds$price)
+?diamonds
+```
+
+
+Create new feature in the diamonds dataset, `color_as_nominal`, which is color expressed as a nominal categorical variable. 
+
+```{r}
+diamonds$color_as_nominal = factor(diamonds$color, ordered = FALSE)
+```
+
+Use that converted feature as the one predictor in a regression. How well does this regression do as measured by RMSE?
+
+```{r}
+price_cano = lm(price ~ color_as_nominal, diamonds)
+summary(price_cano)$sigma
+?lm
+```
+
+Which regression does better - `color_as_numeric` or `color_as_nominal`? Why?
+
+ANSWER: color_as_nominal does slightly better. 'lm' dummified the nominal categorical features to model price as a response to six binary features, as opposed to our initial approach of modeling price as a response to a single ordinal categorical feature in $\mathbb{R}$. The
+more features, the better the model (in our situation), so RMSE drops. But only slightly (~$3), since color is not a good predictor for
+price to begin with.
+
+Now regress both `color_as_numeric` and `color_as_nominal` in a regression. Does this regression do any better (as gauged by RMSE) than either color_as_numeric` or `color_as_nominal` alone?
+
+ANSWER: It's the same as the RMSE for color_as_nominal. When we regress both features together, we have multicollinearity in the model
+matrix (`color_as_nominal` is dummifided). The `color_as_numeric` column can be written as 1 + 1 * E + 2 * F + 3 * G + ... + 6 * J. So R
+removes one of the features, but I am unsure which one. It doesn't matter, though, because the same information is being encoded in the
+`color_as_numeric + color_as_nominal` case as the `color_as_nominal` case. More specifically, col(X) is the same. So the y vector will be
+projected onto the same space, i.e. the same predictions, resulting in the same RMSE.
+
+```{r}
+price_can = lm(price ~ color_as_numeric + color_as_nominal, data = diamonds)
+summary(price_can)$sigma
+```
+
+What are the coefficients (the b vector)? 
+
+```{r}
+coef(lm(price ~ color_as_nominal + color_as_numeric, data = diamonds))
+```
+
+Something appears to be anomalous in the coefficients. What is it? Why?
+
+The `color_as_numeric` feature has a missing (NA) coefficient. This confirms the previous answer. R chose to drop the color_as_numeric
+column so the model matrix can be invertible.
+
+Return to the iris dataset. Find the hat matrix H for this regression.
+
+```{r}
+rm(list = ls())
+
+X = cbind(1, as.matrix(iris[, 1:4]))
+y = as.numeric(iris$Species)
+H = X %*% solve(t(X) %*% X) %*% t(X)
+```
+
+Verify this hat matrix is symmetric using the `expect_equal` function in the package `testthat`.
+
+```{r}
+pacman::p_load(testthat)
+expect_equal(H, t(H))
+```
+
+Verify this hat matrix is idempotent using the `expect_equal` function in the package `testthat`.
+
+```{r}
+expect_equal(H, H %*% H)
+```
+
+Using the `diag` function, find the trace of the hat matrix.
+
+```{r}
+sum(diag(H))
+```
+
+It turns out the trace of a hat matrix is the same as its rank! But we don't have time to prove these interesting and useful facts..
+
+For masters students: create a matrix X-perpendicular.
+
+```{r}
+#TO-DO
+```
+
+Using the hat matrix, compute the yhat vector and using the projection onto the residual space, compute the e vector and verify they are orthogonal to each other.
+
+```{r}
+yhat = H %*% y
+e = y - yhat
+sum(e * yhat)
+```
+
+Compute SST, SSR and SSE and R^2 and then show that SST = SSR + SSE.
+
+```{r}
+ybar = mean(y)
+SST = sum((y - ybar)^2)
+SSR = sum((yhat - ybar)^2)
+SSE = sum((y - yhat)^2)
+Rsq = SSR / SST
+
+expect_equal(SST, SSR + SSE)
+```
+
+Find the angle theta between y - ybar 1 and yhat - ybar 1 and then verify that its cosine squared is the same as the R^2 from the previous problem.
+
+```{r}
+u = y - ybar
+v = yhat - ybar
+cos_theta = sum(u * v) / (sqrt(sum(u^2) * sum(v^2)))
+
+expect_equal(Rsq, cos_theta^2)
+```
+
+
+Load up the diamonds data
+
+```{r}
+pacman::p_load(ggplot2, skim)
+diamonds = ggplot2::diamonds
+```
+
+Consider the regression of price on color. Construct the design matrix with an intercept, X1 using `model.matrix` and its corresponding hat matrix H1.
+
+```{r}
+X1 = model.matrix(price ~ color, diamonds)
+H1 = X1 %*% solve(t(X1) %*% X1) %*% t(X1)
+```
+
+Now construct the design matrix without the intercept, X2 using `model.matrix` and its corresponding hat matrix H2.
+
+```{r}
+X2 = model.matrix(price ~ 0 + color, diamonds)
+H2 = X2 %*% solve(t(X2) %*% X2) %*% t(X2)
+```
+
+Verify the hat matrix constructed from this design matrix is the same as the hat matrix constructed from the design matrix with the intercept. (Fact: orthogonal projection matrices are unique).
+
+```{r}
+expect_equal(H1, H2)
+```
