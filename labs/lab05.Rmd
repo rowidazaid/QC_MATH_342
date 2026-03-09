@@ -1,6 +1,6 @@
 ---
 title: "Lab 5 MATH 342W"
-author: Rowida zaid
+author: Rowida Zaid
 output: pdf_document
 ---
 
