@@ -11,3 +11,6 @@ Lab02, due 2/8 ([view](https://github.com/rowidazaid/QC_MATH_342/blob/main/labs/
 Lab03, due 2/15 ([view](https://github.com/rowidazaid/QC_MATH_342/blob/main/labs/lab03.Rmd)).<br>
 Lab04, due 3/1 ([view](https://github.com/rowidazaid/QC_MATH_342/blob/main/labs/lab04.Rmd)). <br>
 Lab05, due 3/8 ([view](https://github.com/rowidazaid/QC_MATH_342/blob/main/labs/lab05.Rmd)).
+
+## Modeling Essay:
+Preassignment, due 3/17 ([view](https://github.com/rowidazaid/QC_MATH_342/blob/main/modeling_paper/MATH_342W_Preassignment.pdf)).

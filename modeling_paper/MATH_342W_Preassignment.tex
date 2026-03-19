@@ -1,0 +1,76 @@
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{cite}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+
+\title{MATH 342W Modeling Essay Proposal}
+\author{Rowida Zaid}
+\date{March 2026}
+
+\begin{document}
+
+\maketitle
+
+\section{Phenomenon of Interest}
+
+I would like to explore the development of colorectal cancer (CRC) in an individual over time (survival analysis). More specifically, my goal is to model the time until an individual is diagnosed with CRC (survival analysis). 
+
+\section{Importance of This Phenomenon}
+
+The proportion of colorectal cancer diagnoses in individuals under age 55 increased from 11\% in 1995 to 20\% in 2019, representing a near doubling over two decades \cite{ACS2023}. This trend suggests that the phenomenon may be non-stationary over time, which should prompt us to investigate the potential drivers in order to halt, or ideally, reverse its growth. In addition, predicting the \textit{timing} of the onset of CRC is important for early detection and prevention. Our model can inform screening schedules and the allocation of medical resources, as well as identify high-risk individuals. From a public health perspective, early intervention can reduce mortality.
+
+\section{The Univariate Response Metric}
+
+The response metric $y$ is \textbf{the time, measured in years, from study enrollment until diagnosis of CRC}:
+
+$$y=T=\text{time until CRC diagnosis (in years)}$$
+
+\noindent Individuals who do not develop CRC during the observation period are treated as right-censored at the end of follow-up. In addition, because only individuals who are cancer-free at enrollment are included, the data is subject to left truncation, and so the model estimates time to diagnosis \textit{under the condition} that they survive CRC-free up to enrollment. This may introduce selection bias, which I will address in the essay.\\
+
+\noindent\textit{A Weibull regression model is a natural preliminary choice because the response is time-to-event data, with possible right-censoring.}
+
+\section{Measurement of the Response}
+
+The response ($T$) is measured in years from enrollment in the study until one of the following occurs:
+
+\begin{itemize}
+    \item Diagnosis of colorectal cancer (event observed).
+    \item End of study period, or loss to follow-up (right-censored observation)
+\end{itemize}
+
+\noindent Diagnosis is confirmed by clinical evaluation, typically through colonoscopy with biopsy and histopathological confirmation.
+
+\section{Feasibility of Repeated Measurement ($n$)}
+
+This response can be measured repeatedly across many individuals using longitudinal medical datasets. Large datasets like hospital records or national cancer registries include observations for thousands of people, so getting a large enough sample size ($n$) is definitely doable, though it usually requires access to institutional or public health data.
+
+\section{Preliminary List of Features}
+
+Before listing the more ``obvious" features, I should mention one that is crucial due to a potential \textit{measurement bias}: screening history. That is because people who screen for CRC more frequently are diagnosed earlier, yielding a smaller $T$.\\
+
+\noindent Here is a full list based on risk factors that I found in my research (which I may cut down if there are too many):
+
+\begin{enumerate}
+    \item \textbf{Screening History}: Ever had a colonoscopy before enrollment? Yes/No (binary -- $x\in\{0,1\}$). Or, years since last colonoscopy (continuous -- $x\in\mathbb{R}_{\ge0}$).
+    \item \textbf{Age at Enrollement}: Measured in years, restricted to individuals age 40 and older at baseline. I restricted the age to 40 because while younger people can get CRC, incidence is very low in younger age groups, which may lead to heavy censoring and class imbalance.
+    \item \textbf{Sex}: Categorical -- $x\in\{\text{male, female}\}$.
+    \item \textbf{Family History of CRC}: Binary -- 1 if at least one first-degree relative has had CRC, 0 otherwise.
+    \item \textbf{History of Inflammatory Bowel Disease}: Binary variable: 1 if the individual has Crohn’s disease or ulcerative colitis, 0 otherwise.
+    \item \textbf{Physical Activity Level}: Measure as minutes of moderate-to-vigorous physical activity per week ($x\in\mathbb{R}_{\ge0}$).
+    \item \textbf{Red and Processed Meat Intake}: Measure as servings per week from a dietary questionnaire ($x\in\mathbb{R}_{\ge0}$)
+    \item \textbf{Smoking Status}: Categorical variable: $x\in\{\text{never, former, current}\}$
+    \item \textbf{Alcohol Consumption}: Measure as average drinks per week ($x\in\mathbb{R}_{\ge0}$).
+\end{enumerate}
+
+\begin{thebibliography}{9}
+
+\bibitem{ACS2023}
+American Cancer Society,
+\textit{Colorectal Cancer Facts \& Figures 2023}, 2023.\\
+\href{https://www.cancer.org/content/dam/cancer-org/research/cancer-facts-and-statistics/colorectal-cancer-facts-and-figures/colorectal-cancer-facts-and-figures-2023.pdf}{https://www.cancer.org/content/dam/cancer-org/research/cancer-facts-and-statistics/colorectal-cancer-facts-and-figures/colorectal-cancer-facts-and-figures-2023.pdf}
+
+\end{thebibliography}
+
+\end{document}
