@@ -1,0 +1,337 @@
+\documentclass[12pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{setspace}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{bm}
+\usepackage{parskip}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepackage{hyperref}
+\pgfplotsset{compat=1.18}
+\setlength{\parindent}{0pt}
+\doublespacing
+
+\title{\textbf{Modeling Colorectal Cancer Incidence is Feasible Despite Non-Stationarity}}
+\author{Rowida Zaid}
+\date{April 2026}
+
+\begin{document}
+
+\maketitle
+
+\section{Introduction}
+Colon and rectal cancers, collectively known as \textit{colorectal cancer} (CRC), are the third most frequently diagnosed cancer worldwide (American Cancer Society, 2024). For a long time, the data suggested that CRC is a ``disease of older adults," most prevalent in people aged 50 and older. In response to this data in the 1980s, public health officials standardized routine screening from the age of 50. Since then, both incidence and mortality have declined in that population (Murphy et al., 2017). \\
+
+But an unexpected trend has emerged among younger people: CRC diagnoses in people under 50 have “nearly doubled since the 1990s” (Stoffel, 2020) and continue to increase annually. This trend should \textit{not} be misattributed to ``neglect" of younger people -- for the trend to have \textit{increased}, something must have changed over the last few decades. But why colorectal cancer specifically? And why did the trend begin in the 90s? Is there something about our lifestyles that has changed? Moreover, what if we never implemented routine screening in people aged 50 years or older four decades ago? Would CRC incidence have increased across all age groups? Or are there generation-specific factors at play here?\\
+
+There is another layer of complexity here: colonoscopy. This procedure involves a gastroenterologist inserting a flexible, camera-equipped tube into the anus to detect abnormalities in the rectum and large intestines. Not only does the procedure search for cancerous tissue or abnormal rectal bleeding, but it also removes any precancerous polyps that may be present. So it is both our method of diagnosis \textit{and} treatment, making it hard to tell whether routine screening among older generations has masked a potential increase in CRC cases.\\
+
+These questions cannot be answered by simply screening everyone. As effective as a colonoscopy is, it is also an invasive and intrusive procedure. It requires thorough bowel cleansing, anesthesia, and a level of compliance that many people resist, even when they are aware of their own risks. There \textit{are} less invasive screening alternatives, but they come with reduced accuracy, and a positive result ultimately leads back to a colonoscopy for a definitive diagnosis anyway.\\
+
+This leaves us with a more targeted problem. If universal screening is not feasible, then we need a way to identify who \textit{should} be screened. At the same time, the shift toward younger populations suggests that something in the underlying risk structure is changing, whether that is due to lifestyle, environment, or factors we do not yet fully understand. So effective intervention will not just require better screening - it also depends on identifying and addressing the underlying risk factors.\\
+
+At this point, the question we want to focus on is the following: can we reliably predict whether an individual will be diagnosed with CRC within a fixed time frame? If we can, then we have a way to move beyond broad screening guidelines and instead target individuals based on their actual risk. In practice, this could help prioritize who should be screened, identify high-risk cases earlier, and better understand how different factors contribute to disease risk. To approach this, we treat this as a modeling problem.
+
+\section{Measuring CRC Incidence}
+In general, a phenomenon is any observable event or pattern in the natural world that we are interested in. In this case, the phenomenon of interest is \textit{whether an individual will be diagnosed with colorectal cancer within a 10-year time frame}, which we will attempt to model. At a fundamental level, modeling reflects how we naturally reason about the world: we observe patterns, form internal representations, and apply those patterns to new situations. A \textit{mathematical} model formalizes this process by making these representations quantitative and testable. Of course, models can be wrong. In fact, “all models are wrong, but some are useful,” as the statistician George Box famously observed. We will thus attempt to construct a “useful” mathematical model for this phenomenon, in the sense that it can predict CRC accurately enough.\\
+
+The response variable, denoted by $y$, is a binary indicator of whether an individual is diagnosed with colorectal cancer within a 10-year window. That is, the response space is $\mathcal{Y} = \{0,1\}$. We define $y = 1$ if the individual is diagnosed, and $y = 0$ otherwise. The measurement of $y$ is clinical and based on electronic health records (EHR). A diagnosis is confirmed through a pathology report following a colonoscopy and biopsy. If malignancy is confirmed, the response is recorded as $y = 1$, and $y = 0$ otherwise. Because this definition relies on pathology, the response variable can be measured with a high degree of accuracy.\\
+
+However, predicting $y$ as a binary variable is too rigid. Suppose our model predicts $\hat{y}=1$. That would imply certainty, which is not realistic given the inherent uncertainty in disease progression. To introduce nuance, we instead model the \textit{probability} that $y = 1$. That is, given a patient's medical history, what is the probability that they will be diagnosed with CRC within the next ten years? We denote this quantity by
+\[
+\mathbb{P}(y = 1 \mid \bm{x}) \in [0,1],
+\]
+where $\bm{x}$ represents a collection of features describing the individual, which we will define explicitly in the next section.\\
+
+This model is not intended for use by individual physicians making deterministic decisions, but rather as a tool for public health agencies to (a) inform screening guidelines and (b) identify modifiable risk factors that could help reverse current trends.
+
+\section{Feature Representation}
+A \textit{feature} (or independent variable) is a measurable attribute of an individual that we use as input to the model. In other words, features are the quantities we can actually observe that might tell us something about the outcome we are trying to predict. In our case, each component of the vector $\bm{x}$ represents some aspect of a patient’s medical history, behavior, or biological profile. The number of features (size of $\bm{x}$) is denoted by $p$.\\
+
+We now define the input to the model. Let
+\[
+\bm{x} = (x_1, x_2, x_3, x_4, x_5, x_6, x_7, x_8)
+\]
+denote a vector of features describing an individual, where
+\begin{align*}
+x_1 &= \text{age}, \\
+x_2 &= \text{family history of colorectal cancer (binary)}, \\
+x_3 &= \text{body mass index (BMI)}, \\
+x_4 &= \text{former smoker (binary)}, \\
+x_5 &= \text{current smoker (binary)}, \\
+x_6 &= \text{daily dietary fiber intake (grams/day)}, \\
+x_7 &= \text{processed/red meat consumption (servings per week)}, \\
+x_8 &= \text{alcohol consumption (drinks per week)}.
+\end{align*}
+
+Rather than trying to include everything, we focus on a small set of $p=8$ features that are both strongly associated with colorectal cancer risk and realistically measurable at scale. These features capture a mix of non-modifiable factors, like age and family history, and modifiable ones, like diet and smoking. We intentionally exclude screening history (colonoscopy) as a feature, since it blurs the line between prediction and intervention. In many cases, a colonoscopy happens \textit{because} of suspected CRC, which would distort the probability estimation.\\
+
+Age ($x_1$) is measured in whole numbers, $x_1 \in \mathbb{N}_0$. For family history ($x_2$), we follow standard clinical practice and focus on first-degree relatives (parents, siblings, or children). If such a relative has been diagnosed with CRC, then $x_2 = 1$, and $x_2 = 0$ otherwise. BMI ($x_3$) is used as a proxy for obesity, even though it does not distinguish between fat and muscle mass. For example, someone with high muscle density may have an elevated BMI without actually having the same health risk profile. There is also a temporal issue here. BMI is measured at a single point in time, but CRC risk likely depends on long-term exposure. For example, someone who was obese for many years but recently lost weight may now have a lower BMI, even though their underlying risk profile is not the same as someone who has always been at that level. So BMI captures a snapshot, not the full trajectory. Still, at the population level, BMI is a reasonable approximation.\\
+
+Smoking is represented using two binary variables, $x_4$ and $x_5$, indicating former and current smoking status. It would be possible to encode smoking as a single ordinal variable (never$=0$, former$=1$, current$=2$), but that imposes an artificial structure on the distances between categories -- why not $0, 10,$ and $20$, for example? For a mathematical model, this is important. Splitting it into two binary variables avoids that issue while keeping the interpretation straightforward.\\
+
+Notice that $x_6, x_7$, and $x_8$ are \textit{specific} dietary components rather than a single aggregated “diet score.” This is intentional. We want to isolate which parts of a person’s diet are actually contributing to CRC risk, especially since dietary patterns have likely changed over the past few decades. It also avoids the arbitrariness of constructing a composite score.\\
+
+These dietary variables are not directly measured, but estimated from self-reported data. Individuals report what they eat and how often, and those responses are translated into quantities like grams per day or servings per week using standardized food tables. For example, red and processed meat consumption ($x_7$) is typically measured in servings per week, based on how frequently someone reports eating foods like beef, pork, or processed meats. So even though these variables look precise, they are inherently approximate and subject to recall bias and variation over time.\\
+
+These features were chosen because of their established relationships with CRC. For example, fiber intake has been shown to be inversely associated with colorectal cancer risk (Aune et al., 2011), while higher consumption of processed and red meats is associated with increased risk, with roughly a 14\% increase per 100\,g/day (Chan et al., 2011). Alcohol consumption is also included, as higher intake has consistently been linked to increased risk, particularly beyond moderate levels (Fedirko et al., 2011).\\
+
+But this careful selection of features reflects a broader limitation of the model. The variables in $\bm{x}$ are not the \textit{true causal drivers} of disease, but observable approximations of them. By causal drivers, we mean the underlying biological and environmental factors that directly determine the outcome. In reality, the outcome is governed by
+\[
+y = t(z_1, z_2, \dots, z_t),
+\]
+where the $z_i$ represent these underlying factors, most of which are not directly observable. For CRC incidence, this may include genetic mutations, interactions between genes, microbiome composition, long-term dietary patterns, environmental exposures, and so on. In this sense, the set of causal drivers is effectively unbounded and not fully observable. So we rely on $\bm{x}$ as a collection of measurable proxies.\\
+
+We can formalize this limitation by writing
+\[
+y = f(x_1, x_2, \dots, x_8) + \delta,
+\]
+where $f$ is the ideal function that aggregates the observed features $x_i$ in a way that explains as much of $y$ as it can. The ignorance error, $\delta$, is the error incurred because we are “ignorant” of the true causal drivers $z_i$. This is an irreducible epistemic limitation. Our senses and resources limit how much of the causal drivers we can capture. Thus, it would be a futile endeavor to attempt to encapsulate all the $z_i$'s. Even if we tried, we would have no way of knowing how much of $\bm{z}$ we actually captured.\\
+
+But as one can imagine, including more informative features can reduce the ignorance error $\delta$. However, as we will see in a later section, adding more features is not necessarily advantageous, and may even degrade model performance.
+
+\section{From Data to Risk Estimation}
+
+We now move from specifying features to organizing them into data. Suppose we observe $n$ individuals. We collect their feature vectors into a data matrix
+\[
+X =
+\begin{bmatrix}
+\bm{x}_1^{\top} \\
+\bm{x}_2^{\top} \\
+\vdots \\
+\bm{x}_n^{\top}
+\end{bmatrix}
+\in \mathbb{R}^{n \times 8},
+\]
+where each row corresponds to one individual and each column corresponds to a specific feature. For our specific model, an example of a row representing the data of individual $i$ is
+\[
+\bm{x}_i^{\top} = (39, ~ 1, ~ 28.4, ~ 0, ~ 0, ~ 18, ~ 5, ~ 2).
+\]
+This corresponds to an individual who is 39 years old, has a first-degree relative with CRC, a BMI of 28.4, does not smoke (past or present), consumes about 18 grams of fiber per day, eats about 5 servings of processed/red meat per week, and drinks about 2 alcoholic beverages per week. This type of information is collected for each of the $n$ samples.\\
+
+Alongside the data matrix $X$, we observe a response vector
+\[
+\bm{y} = (y_1, y_2, \dots, y_n)^T \in \{0,1\}^n,
+\]
+where $y_i$ indicates whether the $i$-th individual is diagnosed with CRC within the 10-year window.\\
+
+Together, the pair $(X,\bm{y})$ forms the dataset $\mathbb{D}$. Each row of $X$, paired with the corresponding entry in $\bm{y}$, represents one observed example. Thus another representation of the dataset is
+\[
+\mathbb{D}=\{<\bm{x}_1,y_1>,<\bm{x}_2,y_2>,\ldots,<\bm{x}_n,y_n>\}.
+\]
+
+This is the setup of \textit{supervised learning}: we observe many input-output pairs and use them to construct a function that predicts outputs for new inputs. In our case, the input is a patient's feature vector $\bm{x}$ and the output is the probability that they are diagnosed with CRC within the 10-year period.\\
+
+It is worth noting that if we had access to the true causal drivers $z_1,\dots,z_t$, then prediction would be deterministic. In that case, the model would output the prediction $\hat{\bm{y}}=\bm{y}\in\{0,1\}^n$ instead of in $[0,1]^n$. The fact that we instead work with probabilities reflects the imperfection of observable proxies compared with the true underlying drivers.\\
+
+Ideally, we would like to recover the true relationship between $\bm{x}$ and $y$ as captured by $f$, but this is not possible in practice. The function space is too large, and $f$ may not be expressible in a usable form. Instead, we restrict our attention to a class of functions $\mathcal{H}$, referred to as the candidate set (or candidate space). This represents the collection of models we are willing to consider. The choice of $\mathcal{H}$ is important: if the data exhibits nonlinear structure, restricting to something like a linear will limit performance regardless of how the model is trained.\\
+
+For a problem of probability estimation, however, not all choices of $\mathcal{H}$ are appropriate. Since we want our predictions to lie in $[0,1]$, we focus on functions that produce values in this range. A natural choice is the class of logistic models.\\
+
+Before defining the class of logistic models, we incorporate a constant offset by augmenting a leading 1 to $\bm{x}$. That is, we redefine
+\[
+\bm{x} = (1, x_1, x_2, \dots, x_8) \in \mathbb{R}^9.
+\]
+This allows us to express the model using a single dot product. With this notation, we define
+\[
+\mathcal{H} = \left\{ \phi(\bm{w}^{\top}\bm{x}) : \bm{w} \in \mathbb{R}^{9} \right\},
+\]
+where
+\[
+\phi(z)=\frac{1}{1+e^{-z}}
+\]
+is the logistic function.\\
+
+The quantity $\bm{w}^{\top}\bm{x}$ can be interpreted as a \textit{risk score}: it aggregates the contribution of each feature into a single real number. The logistic function then maps this score to $[0,1]$, allowing us to interpret the output as the probability of CRC diagnosis. When $\bm{w}^{\top}\bm{x}=0$, the predicted probability is $0.5$. As the score increases, the predicted probability approaches $1$, and as it decreases, it approaches $0$. This is illustrated in Figure~\ref{fig:logistic}.\\
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=11cm,
+    height=7cm,
+    domain=-6:6,
+    samples=200,
+    axis lines=middle,
+    xlabel={$z = \bm{w}^{\top}\bm{x}$},
+    ylabel={$\phi(z)$},
+    ymin=-0.05, ymax=1.05,
+    xmin=-6.5, xmax=6.5,
+    legend pos=south east,
+    legend cell align=left
+]
+
+\addplot[thick, dashed] {1/(1 + exp(-0.5*x))};
+\addlegendentry{$\|\bm{w}\|$ small}
+
+\addplot[thick] {1/(1 + exp(-x))};
+\addlegendentry{$\|\bm{w}\|$ moderate}
+
+\addplot[thick, dotted] {1/(1 + exp(-2*x))};
+\addlegendentry{$\|\bm{w}\|$ large}
+
+\end{axis}
+\end{tikzpicture}
+\label{fig:logistic}
+\end{figure}
+
+Each function in $\mathcal{H}$ represents a possible model that predicts CRC risk based on the features. Among these functions, there is an ideal choice $h^* \in \mathcal{H}$, which, in consideration of all possible data, would be the best logistic regression function for $p=8$ features.\\
+
+In practice, however, we can only observe the finite dataset $\mathbb{D}$. This means the model we construct will depend on the particular data we have. To formalize this, we introduce a learning algorithm $\mathcal{A}$ that takes the dataset and the candidate space as input and returns a fitted model
+\[
+g = \mathcal{A}(\mathbb{D}, \mathcal{H}).
+\]
+Different datasets would generally produce different functions $g$, since the algorithm depends on the observed data.\\
+
+For this paper, the algorithm $\mathcal{A}$ is taken to be maximum likelihood estimation (MLE), which is the standard procedure for fitting logistic regression models. This produces a function $g \in \mathcal{H}$ that we use for prediction. To make this concrete, suppose $g$ is fitted using $\mathbb{D}$, which includes individual $i$'s row from earlier:
+\[
+\bm{x}_{i}^{\top}=(1,~39,~1,~28.4,~0,~0,~18,~5,~2).
+\]
+Suppose the fitted model produces the risk score for the $i$th individual:
+\[
+\bm{w}^{\top}\bm{x}_i = 1.2.
+\]
+Then the predicted probability of CRC diagnosis is
+\[
+g(\bm{x}_i) = \frac{1}{1 + e^{-1.2}} \approx 0.77.
+\]
+
+In other words, the mdoel would assign the individual a $77\%$ probability of being diagnosed with colorectal cancer within the next 10 years. This is an \textit{in-sample} prediction, since $\bm{x}_i$ is part of the dataset $\mathbb{D}$. If we predict for a new individual with feature vector $\bm{x}^*$ (\textit{out-of-sample}), the model outputs
+\[
+\hat{y}^* = g(\bm{x}^*) \approx \mathbb{P}(Y=1 \mid \bm{x}^*)
+\]
+which is interpreted as the estimated probability that the individual will be diagnosed with CRC within the next 10 years.\\
+
+But how can we tell how well the model performed?
+
+\section{Error Analysis and Feasibility}
+
+At this point, we have constructed a model that maps a person's historical profile to an estimated probability of CRC diagnosis. The natural question is: how reliable is this model? To answer this, we will examine the different sources of error that arise throughout the modeling process.
+
+\subsection{The Three Fundamental Sources for Error: $\delta,\mathcal{E},e$}
+
+To make the different sources of error precise, we write the full relationship schematically as
+\[
+y = t(\bm{z}) = f(\bm{x}) + \delta = h^*(\bm{x}) + \mathcal{E} = g(\bm{x}) + e.
+\]
+Each transition in this sequence introduces a different type of error, reflecting a different limitation of the modeling process.\\
+
+The first source is \textit{ignorance error}, $\delta$, which we discussed at the end of Section 3. It arises from the fact that the true causal drivers $z_1,\dots,z_t$ are not observable. Ignorance error can be reduced by adding more informative features.\\
+
+The second source is \textit{misspecification error}, denoted by $\mathcal{E}$. This reflects our restriction to the candidate space $\mathcal{H}$. In this paper, we chose logistic models, but CRC risk is likely influenced by non-logistic relationships and interactions between variables. Thus, even the ideal function $h^*$ will remain an imperfect approximation. Misspecification error can be reduced by expanding the candidate space to search through more complex functions, although that is not necessarily something to always do.\\
+
+The third source is \textit{estimation error}, denoted by $e$. This is also called the \textit{residual}, since $e$ is the difference between the predicted outcome and the real outcome. Estimation error arises from the fact that we only observe a finite dataset $\mathbb{D}$. As mentioned previously, the fitted model $g$ depends on the particular dataset we have, and different datasets would generally lead to different fitted functions. As the sample size increases, this error is expected to decrease, but it can never be completely eliminated in practice.\\
+
+Among the three sources of error, the ignorance error $\delta$ is likely the largest in this setting. The feature vector $\bm{x}$ consists of observable proxies rather than the true causal drivers of CRC, and there are many biological and environmental factors that are not captured in the model. This is further compounded by non-stationarity, which will be discussed in the next subsection.\\
+
+Misspecification error is also present, but more moderate. Logistic models are relatively simple in structure, and they treat effects as largely \textit{additive}, rather than capturing interactions or complex nonlinear behavior. As a result, even with the right features, the model may not fully represent how they combine in reality. However, this is an intentional tradeoff: the goal is not to perfectly replicate the underlying mechanism, but to build a model that is interpretable and capable of producing reasonable probability predictions.\\
+
+The estimation error is likely the smallest of the three. In practice, the model will be trained on large-scale medical datasets, so the effect of a finite sample is reduced.\\
+
+\subsection{The ``Issue" of Non-Stationarity}
+
+Beyond these three sources of error, there is a more structural issue here: \textit{non-stationarity}. Our modeling framework implicitly assumes that the relationship between $\bm{x}$ and $y$ is stable over time, so that patterns learned from past data continue to hold in the future. But in the context of CRC, this assumption is questionable. The increasing incidence among younger populations suggests that the relationship between observable risk factors and disease is not fixed, but shifting.\\
+
+This raises a deeper issue: if the underlying drivers of CRC are changing, are our chosen features $\bm{x}$ still sufficent proxies for them? There are three possibilities. First, the relationships between existing features and CRC risk may shift while the features themselves remain relevant. For example, red meat consumption may still matter, but its effect size may weaken or change over time due to shifts in diet composition or interactions with other factors. In this case, the model may still perform reasonably well, but with some loss in accuracy.\\
+
+Second, the structure of the relationship may change in ways the current feature set or model cannot represent. Interactions that were previously negligible may become important over time. For instance, CRC risk may begin to depend more strongly on combinations such as low fiber intake and high processed meat consumption. If the model only includes these variables separately, it cannot capture this shift, leading to incorrect estimations once again.\\
+
+Third, entirely new risk factors may have emerged that are not represented in $\bm{x}$ at all. In that case, the model is missing part of the picture entirely. In that case, ignorance error will increase.\\
+
+As a result, a model trained on historical data may not accurately reflect risk in newer populations. This is not just a matter of limited data or an imperfect model, but a more fundamental limitation: we are trying to predict a system that is \textit{itself} changing.\\
+
+But non-stationarity is not necessarily a drawback. If the model’s accuracy really \textit{is} shifting over time, that is itself informative. It signals where our current understanding of CRC development fails. By examining where and how the model begins to fail, we can identify which relationships are no longer stable and thus uncover new risk factors, allowing us to refine both the model and the corresponding medical guidelines. In this sense, model failure is a diagnostic \textit{tool}.\\
+
+That said, there is still reason to believe the chosen proxies will remain useful. Many of the included risk factors have been consistently linked to CRC across large-scale epidemiological studies. For example, the World Cancer Research Fund and American Institute for Cancer Research (2018) report strong and consistent evidence that dietary patterns, body fatness, and alcohol intake contribute to colorectal cancer risk. While the extent of these effects may shift over time, they reflect underlying biological mechanisms that are not likely to change, especially not abruptly. So even under non-stationarity, the model can still capture meaningful structure.\\
+
+Under this understanding, we will now investigate precisely how to measure the “incorrectness” of our model.
+
+\subsection{Error Metrics for Logistic Regression}
+
+To evaluate how well the model performs, we use scoring rules designed for probability estimation. Since the model outputs a probability $\hat{p}_i$ for each individual, we compare it against the observed outcome $y_i \in \{0,1\}$.\\
+
+Before doing so, it is worth noting that the learning algorithm itself is already optimizing one of these metrics. In logistic regression, the $\bm{w}$ parameter is chosen to maximize the likelihood of the observed data, which is \textit{equivalent} to maximize the log loss (one of the error metrics we will introduce) over the dataset. In other words, among all models in $\mathcal{H}$, the algorithm selects the one that best fits the observed outcomes under this scoring rule.\\
+
+One of our error metrics is the \textit{Brier score}, defined by
+\[
+s_i = - (y_i - \hat{p}_i)^2, \qquad
+\bar{s} = \frac{1}{n}\sum_{i=1}^n s_i.
+\]
+This measures how far the predicted probability is from the true outcome. The best possible score is $0$, which occurs when $\hat{p}_i = y_i$ for all $i$. On the other hand, if the model consistently predicts the wrong outcome with full confidence, the score approaches $-1$.\\
+
+Another important metric, which serves as the \textit{objective function} for logistic regression (that is, the metric we want to maximize) is the \textit{log scoring rule} (or log loss), defined by
+\[
+s_i = y_i \log(\hat{p}_i) + (1 - y_i)\log(1 - \hat{p}_i), \qquad
+\bar{s} = \frac{1}{n}\sum_{i=1}^n s_i.
+\]
+Like the Brier score, $\bar{s} \leq 0$, with $0$ being optimal. However, log loss behaves differently: it penalizes confident but incorrect predictions much more severely. For example, assigning a very small probability to an event that actually occurs results in a large negative score. This makes log loss sensitive to overconfident models.\\
+
+To make these numbers meaningful, we compare them to a baseline: the null model, $g_0 = \bar{y}$, which assigns every individual the same probability equal to the overall incidence rate. This model ignores all features and reflects what we would predict without using any information about the patient. Any useful model should outperform this baseline under both metrics. Otherwise, it is not actually learning anything beyond the average rate of CRC in the population.
+
+\section{Model Selection}
+
+At this point, we have specified the details of our model. But the next question becomes: why this choice, and how do we know it is appropriate?\\
+
+This is the model selection problem. In a machine learning setting, we use data to construct a function that makes predictions on new inputs. In our case, this means using the dataset $\mathbb{D}$ to learn a function $g$ that maps patient features $\bm{x}$ to a predicted probability of CRC diagnosis. But there are many possible choices for both the candidate space $\mathcal{H}$ and the learning algorithm $\mathcal{A}$, and different choices will produce different fitted functions. Not all of them will generalize well to new data. So the goal is not just to find a model that fits the observed dataset well, but to find one that performs well on unseen individuals too.\\
+
+This leads to the concepts of \textit{underfitting} and \textit{overfitting}. A model underfits when it is too simple to capture the underlying structure of the data. In that case, it performs poorly even on the training data. A model overfits when it is too flexible and starts capturing noise; that is, the model will successfully predict the \textit{noise} in-sample, but will cause poor out-of-sample performance because noise is not predictable, by definition.\\
+
+In our setting, logistic regression could potentially underfit. Our model assumes a relatively simple structure, where features contribute additively to a risk score, and it does not explicitly capture interactions or more complex nonlinear relationships. If CRC risk depends on more intricate combinations of features, then this structure may simply be too restrictive.\\
+
+At the same time, more flexible models could easily overfit. For example, if we were to include many interaction terms, high-degree polynomial terms, or highly flexible nonparametric methods (e.g. for polynomial regression or multiplicative models), the model could adapt too closely to the training data $\mathbb{D}$. That might reduce in-sample error, but it would not necessarily mean that the model has learned something real about CRC risk.\\
+
+This is why validation matters. In-sample performance tells us how well the model fits the data it was trained on, while out-of-sample performance tells us how well it generalizes to new data. A strong model should perform well in both settings.\\
+
+This also connects to the distinction between \textit{interpolation} and \textit{extrapolation}. Interpolation means making predictions within the range of the existing data:
+$\text{range}[X]$
+In other words, interpolation is the process of predicting for individuals whose feature values are similar to those represented in $\mathbb{D}$. Extrapolation means making predictions for individuals that lie \textit{outside} the range of the data the model was trained on. Extrapolation is much riskier, especially given the possibility of non-stationarity, because it is possible that the pattern outside of $\text{range}[X]$ does not follow the pattern within it. If the underlying relationship between features and CRC risk is changing over time, then applying the model too far beyond the setting in which it was trained may produce unreliable predictions.\\
+
+One way to improve the model is to transform or augment the feature set. For instance, interactions between variables such as fiber intake and red meat consumption may be relevant, which is expressable as a new feature, $x_{10}:=x_6x_7$, as well as nonlinear transformations of continuous variables like age or BMI. These transformations can allow even relatively simple models to capture more complex relationships. But again, arbitrarily interacting different features makes the model susceptible to overfitting.\\
+
+ If we do choose to introduce some interacting variables in our model, one way to do it is to incorporate them through forward stepwise selection. The idea is to first start with the raw features; in our case, they would be $x_1$ through $x_9$. Then we can begin adding new interactions one at a time from a larger pool of candidates (e.g. $\ln(x_7)$, $x_4x_5x_8$, etc). At each step, we choose the addition that improves performance the \textit{most} under a chosen metric. For us, the metric should be log loss since that is the objective function for logistic regression. We continue to add additions until they stop making a meaningful difference. The final model is then selected based on how well it performs, especially out-of-sample.\\
+
+But this immediately raises a practical issue: do we actually have enough data to support this? Forward stepwise regression quickly expands the space of possible models, especially once interactions and nonlinear transformations are included. If the sample size is not large enough, the procedure can end up fitting noise simply because it has too many options to choose from. In large-scale medical datasets, on the order of $n\sim 10^5$ or larger, this may be less of a concern, but it still depends on how aggressively we expand the feature space.\\
+
+So the choice of logistic regression is not arbitrary. It is a deliberate compromise between simplicity and exhaustiveness (on the $z_i$'s). The true relationship between features and CRC risk is almost certainly more complex than what a simple logistic model can capture, so some misspecification error is unavoidable. But restricting the model in this way reduces the risk of overfitting, keeps the model interpretable, and makes it more stable under non-stationarity.
+
+\section{Conclusion}
+Ultimately, modeling colorectal cancer is not a problem of discovering every minute contributor to the disease. It is about working within the limits of what we can actually observe. The true drivers of CRC, along with every other phenomena in existence, are not directly accessible by virtue of human design, and the features we use are only approximations. So there is an unavoidable gap between the system we are trying to understand and the model we are able to construct.\\
+
+Even within this restricted setting, more limitations show up. By choosing a candidate space $\mathcal{H}$, we are already deciding what kinds of relationships we are willing to see. In a way, we are being intelligently close-minded, but that is only because we have to. We are also ultimately relying on the finitude of data, leading us to introduce variability in whatever model we fit. And more fundamentally, the system itself is not fixed. The relationship between risk factors and CRC is changing, which means that even a model that works well today may not work as well tomorrow.\\
+
+So perfect prediction is not the goal, and realistically, it is not achievable. But that does not make the modeling task pointless. It just changes what we are trying to do. The goal is not to eliminate error, but to control it in a way that still produces something interpretable and useful.\\
+
+From that perspective, logistic regression is not a perfect model, but it is a reasonable one. It does not capture the full complexity of colorectal cancer incidence, but it captures enough structure to say something meaningful.\\
+
+Non-stationarity, in particular, does not just weaken the model. It tells us something. If the model starts to fail, that is not just an error to minimize. It is a signal that something in the system has changed. That could mean new risk factors, shifting relationships, or gaps in how we are representing the data. In that sense, the model is not just making predictions, but it is also helping us understand where our current understanding breaks down.\\
+
+So even with all of its limitations, modeling colorectal cancer incidence is still worth doing. The model is not perfect, and it never will be. But it can still guide screening decisions, highlight high-risk individuals, and reveal patterns that would otherwise be difficult to see. The value of the model is not that it gets everything right, but that it gives us a structured way to reason about a system that is both complex and constantly changing.
+
+\newpage
+\section{Bibliography}
+\begin{enumerate}
+    \item American Cancer Society. (2024). \textit{Cancer Facts \& Figures 2024}. Atlanta: American Cancer Society. \\
+    \url{https://www.cancer.org/content/dam/cancer-org/research/cancer-facts-and-statistics/annual-cancer-facts-and-figures/2024/2024-cancer-facts-and-figures-acs.pdf}
+    
+    \item Aune, D., Chan, D. S. M., Lau, R., Vieira, R., Greenwood, D. C., Kampman, E., \& Norat, T. (2011). Dietary fibre, whole grains, and risk of colorectal cancer: Systematic review and dose-response meta-analysis of prospective studies. \textit{BMJ}, 343, d6617. \\
+    \url{https://doi.org/10.1136/bmj.d6617}
+    
+    \item Chan, D. S. M., Lau, R., Aune, D., Vieira, R., Greenwood, D. C., Kampman, E., \& Norat, T. (2011). Red and processed meat and colorectal cancer incidence: Meta-analysis of prospective studies. \textit{PLoS ONE}, 6(6), e20456. \\
+    \url{https://doi.org/10.1371/journal.pone.0020456}
+    
+    \item Fedirko, V., Tramacere, I., Bagnardi, V., Rota, M., Scotti, L., Islami, F., Negri, E., Straif, K., Romieu, I., La Vecchia, C., \& Boffetta, P. (2011). Alcohol drinking and colorectal cancer risk: An overall and dose-response meta-analysis of published studies. \textit{Annals of Oncology}, 22(9), 1958--1972. \\
+    \url{https://doi.org/10.1093/annonc/mdq653}
+    
+    \item Murphy, C. C., Sandler, R. S., Grubber, J. M., Johnson, M. R., \& Fisher, D. A. (2017). Decrease in incidence of colorectal cancer among individuals 50 years or older after recommendations for population-based screening. \textit{Clinical Gastroenterology and Hepatology}, 15(6), 903--909.e6. \\
+    \url{https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5337450/}
+    
+    \item Stoffel, E. M., \& Murphy, C. C. (2020). Epidemiology and mechanisms of the increasing incidence of colon and rectal cancers in young adults. \textit{Gastroenterology}, 158(2), 341--353. \\
+    \url{https://doi.org/10.1053/j.gastro.2019.07.055}
+    
+    \item World Cancer Research Fund / American Institute for Cancer Research. (2018). \textit{Diet, nutrition, physical activity and colorectal cancer}. Continuous Update Project Expert Report. \\
+    \url{https://www.wcrf.org/wp-content/uploads/2021/02/Colorectal-cancer-report.pdf}
+\end{enumerate}
+
+\end{document}
