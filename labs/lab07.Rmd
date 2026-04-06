@@ -1,0 +1,776 @@
+---
+title: "Lab 7"
+author: "Rowida Zaid"
+output: pdf_document
+---
+
+#Polynomial Regression and Interaction Regression
+
+We will work with the diamonds dataset again. Here we load up the dataset and convert all factors to nominal type:
+
+```{r}
+pacman::p_load(ggplot2) #this loads the diamonds data set too
+diamonds = ggplot2::diamonds
+?diamonds
+diamonds$cut =      factor(diamonds$cut, ordered = FALSE)      #convert to nominal
+diamonds$color =    factor(diamonds$color, ordered = FALSE)    #convert to nominal
+diamonds$clarity =  factor(diamonds$clarity, ordered = FALSE)  #convert to nominal
+skimr::skim(diamonds)
+```
+
+Given the information above, what are the number of columns in the raw X matrix?
+
+Assuming we are modeling price (y):
+
+1 for intercept
+1 for carat
+4 for cut
+6 for color
+7 for clarity
+1 for x
+1 for y
+1 for z
+1 for depth
+1 for table
+TOTAL: 24
+
+Verify this using code:
+
+```{r}
+linear_model = lm(price ~ ., data = diamonds)
+X = model.matrix(linear_model)
+ncol(X)
+```
+
+Would it make sense to use polynomial expansions for the variables cut, color and clarity? Why or why not?
+
+No, for two reasons. The conceptual reason is that these three variables are ordinal categorical variables, so encoding them with numbers is
+itself meaningless. Mathematically manipulating the encoding is even more meaningless. The second reason is that we dummified these
+variables, so they are binary. If we raise them to any positive power, we will get the same column, causing collinearity.
+
+Would it make sense to use log transformations for the variables cut, color and clarity? Why or why not?
+
+No, for the same conceptual reason. It is also mathematically pointless, since for any base, the log of 0 is undefined and the log of 1 is 0.
+
+In order to ensure there is no time trend in the data, randomize the order of the diamond observations in D:.
+
+```{r}
+n = nrow(X)
+diamonds = diamonds[sample(1 : n), ]
+```
+
+Let's also concentrate only on diamonds with <= 2 carats to avoid the issue we saw with the maximum. So subset the dataset. Create a variable n equal to the number of remaining rows as this will be useful for later. Then plot it.
+
+```{r}
+diamonds = diamonds[diamonds$carat <= 2,]
+n = nrow(diamonds)
+```
+
+Create a linear model of price ~ carat and gauge its in-sample performance using s_e.
+
+```{r}
+lin_model_carat = lm(price ~ carat, data = diamonds)
+summary(lin_model_carat)$sigma
+```
+
+Create a model of price ~ clarity and gauge its in-sample performance
+
+```{r}
+lin_model_clarity = lm(price ~ clarity, data = diamonds)
+summary(lin_model_clarity)$sigma
+```
+
+Why is the model price ~ carat substantially more accurate than price ~ clarity?
+
+Because carat is a substantially better predictor of the price of a diamond than clarity.
+
+Create a new transformed feature ln_carat and plot it vs price.
+
+```{r}
+diamonds$ln_carat = log(diamonds$carat)
+ggplot(diamonds) + 
+  geom_point(aes(x = ln_carat, y = price))
+```
+
+Would price ~ ln_carat be a better fitting model than price ~ carat? Why or why not?
+
+Probably not, because there seems to be an exponential relationship between ln_carat and price. I also plotted carat, and it seemed more
+linear.
+
+Verify this by comparing R^2 and RMSE of the two models:
+
+```{r}
+lin_model_ln_carat = lm(price ~ ln_carat, data = diamonds)
+summary(lin_model_ln_carat)$r.squared
+summary(lin_model_ln_carat)$sigma
+summary(lin_model_carat)$r.squared
+summary(lin_model_carat)$sigma
+```
+
+Create a new transformed feature ln_price and plot its estimated density:
+
+
+```{r}
+diamonds$ln_price = log(diamonds$price)
+
+ggplot(diamonds) + geom_histogram(aes(x = ln_price), binwidth = 0.01)
+```
+
+
+Now plot it vs carat.
+
+```{r}
+ggplot(diamonds, aes(x = carat, y = ln_price)) + 
+  geom_point()
+```
+
+Would ln_price ~ carat be a better fitting model than price ~ carat? Why or why not?
+
+This new model seems somewhat logarithmically shaped, but it looks more linear than when I plotted price ~ carat so it's likely that
+ln_price ~ carat will be a better fitting model
+
+Verify this by computing s_e of this new model. Make sure these metrics can be compared apples-to-apples with the previous.
+
+```{r}
+lin_model_ln_price = lm(ln_price ~ carat, data = diamonds)
+
+y_hat_2 = exp(lin_model_ln_price$fitted.values)
+e_2 = diamonds$price - y_hat_2
+SSE_2 = sum(e_2 ^ 2)
+RMSE_2 = sqrt(SSE_2 / (n - 2))
+
+summary(lin_model_carat)$sigma
+RMSE_2
+```
+
+We just compared in-sample statistics to draw a conclusion on which model has better performance. But in-sample statistics can lie! Why is what we did valid?
+
+There are over 50,000 data points with just 24 features. It's virtually impossible to overfit with our construction.
+
+Plot ln_price vs ln_carat.
+
+```{r}
+ggplot(diamonds, aes(x = ln_price, y = ln_carat)) +
+  geom_point()
+```
+
+Would ln_price ~ ln_carat be the best fitting model than the previous three we considered? Why or why not?
+
+Most likely yes, as this model exhbits the most linear behavior.
+
+Verify this by computing s_e of this new model. Make sure these metrics can be compared apples-to-apples with the previous.
+
+```{r}
+lin_model_ln_price_ln_carat = lm(ln_price ~ ln_carat, data = diamonds)
+
+y_hat_ln = exp(lin_model_ln_price_ln_carat$fitted.values)
+e_ln = diamonds$price - y_hat_ln
+SSE_ln = sum(e_ln ^ 2)
+RMSE_ln = sqrt(SSE_ln / n - 2)
+
+RMSE_ln
+```
+
+Compute b, the OLS slope coefficients for this new model of ln_price ~ ln_carat.
+
+```{r}
+#Model A
+coef(lin_model_ln_price_ln_carat)
+```
+
+Interpret b_1, the estimated slope of ln_carat.
+
+For every increase of 1 in ln_carat, ln_price increases by 1.696590. Alternatively, a p% increase in price increases ln_price by p*1.696590%
+
+Interpret b_0, the estimated intercept.
+
+It's just an offset. I'm not sure why we keep getting asked this question. Yes, you can interpret it as "when x=0..." but it's kind of
+meaningless unless x=0 is not some bogus measurement.
+
+Create other features ln_x, ln_y, ln_z, ln_depth, ln_table.
+
+```{r}
+#it turns out some of the values are zero, which you cannot take the log of, so we need to clean that up
+diamonds = diamonds[
+    diamonds$x > 0 &
+    diamonds$y > 0 &
+    diamonds$z > 0 &
+    diamonds$depth > 0 &
+    diamonds$table > 0,
+]
+
+ln_x = log(diamonds$x)
+ln_y = log(diamonds$y)
+ln_z = log(diamonds$z)
+ln_depth = log(diamonds$depth)
+ln_table = log(diamonds$table)
+ln_carat = log(diamonds$carat)
+```
+
+
+Let's load up the diamonds dataset and compute ln_price (not raw price) and consider it as the prediction target. 
+
+```{r}
+pacman::p_load(ggplot2) #this loads the diamonds data set too
+diamonds = ggplot2::diamonds
+diamonds$cut =      factor(diamonds$cut, ordered = FALSE)      #convert to nominal
+diamonds$color =    factor(diamonds$color, ordered = FALSE)    #convert to nominal
+diamonds$clarity =  factor(diamonds$clarity, ordered = FALSE)  #convert to nominal
+diamonds$ln_carat = log(diamonds$carat)
+diamonds$ln_price = log(diamonds$price)
+```
+
+Create model (A) of ln_price ~ ln_carat.
+
+```{r}
+#Model A
+mod_a = lm(ln_price ~ ln_carat, diamonds)
+```
+
+Create a model (B) of ln_price on ln_carat interacted with clarity and compare its performance with the model (A).
+
+```{r}
+#Model B
+mod_b = lm(ln_price ~ ln_carat * clarity, data = diamonds)
+
+summary(mod_a)$sigma
+summary(mod_a)$r.squared
+summary(mod_b)$sigma
+summary(mod_b)$r.squared
+```
+
+Which model does better? Why?
+
+Model B does better as can be seen through the RMSE and R^2 values. This makes sense, since both higher carat and better clarity increase
+the price of a diamond.
+
+Create a model of (C) ln_price on ln_carat interacted with every categorical feature (clarity, cut and color) and compare its performance with model (B)
+
+```{r}
+#Model C
+mod_c = lm(ln_price ~ ln_carat * (clarity + cut + color), data = diamonds)
+summary(mod_a)$sigma
+summary(mod_a)$r.squared
+summary(mod_b)$sigma
+summary(mod_b)$r.squared
+summary(mod_c)$sigma
+summary(mod_c)$r.squared
+```
+
+Which model does better? Why?
+
+Model C does the best when looking at the RMSE and R^2 values. Again, this makes sense for the same reason as above.
+
+Create a model (D) of ln_price on every continuous feature (logs of carat, x, y, z, depth, table) interacted with every categorical feature (clarity, cut and color) and compare its performance with model (C).
+
+```{r}
+#Model D
+mod_d = lm(ln_price ~ (ln_carat + ln_x + ln_y + ln_z + ln_depth + ln_table) * (clarity + cut + color), data = diamonds)
+summary(mod_d)$sigma
+summary(mod_d)$r.squared
+```
+
+Which model does better? Why?
+
+So far Model D has done the best, but not significantly better than Model C. We probably aren't revealing too much new information with
+these new features, and the R^2 was already pretty close to 1 for Model C.
+
+What is the p of this model D? Compute with code.
+
+```{r}
+summary(mod_d)$df[1]
+```
+
+Create model (E) which is the same as before except create include the raw features interacted with the categorical features and gauge the performance against (D).
+
+```{r}
+#Model E
+mod_e = lm(ln_price ~ (ln_carat + log(x) + log(y) + log(z) + log(depth) + log(table)) * (clarity + cut + color) + 
+             (carat + x + y + z + depth + table) * (clarity + cut + color), data = diamonds)
+summary(mod_e)$sigma
+summary(mod_e)$r.squared
+```
+
+Which model does better? Why?
+
+Model E has does the best so far, for the same reason as above. I'm actually surprised the increase from Model D to Model E was larger than
+the increase from Model C to Model D given the new features we added. I don't really have an explanation for it.
+
+Create model (F) which is the same as before except also include also third degree polynomials of the continuous features interacted with the categorical features and gauge performance against (E). By this time you're getting good with R's formula syntax!
+
+```{r}
+#Model F
+mod_f = lm(ln_price ~ (ln_carat + log(x) + log(y) + log(z) + log(depth) + log(table)) * (clarity + cut + color) + 
+                        (carat + x + y + z + depth + table) * (clarity + cut + color) + (poly(carat, 3) + poly(x, 3) + poly(y, 3) + 
+                        poly(z, 3) + poly(depth, 3) + poly(table, 3)) * (clarity + cut + color), data = diamonds)
+summary(mod_f)$sigma
+summary(mod_f)$r.squared
+summary(mod_f)$df[1]
+```
+
+Which model does better? Why?
+
+Once again, Model F is the best. Since there are around 50,000 observations, we are not really close to overfitting (our p value is
+currently 450). That said, we have probably plateaued in terms of performance.
+
+Can you think of any other way to expand the candidate set curlyH? Discuss.
+
+We can really be here all day expanding curlyH, considering the space of analytic functions (uncountably infinite). We could do rational, root, trigonometric,
+exponential, etc. functions. We could get really creative too, but there is no point because it will mostly be arbitrary at the end of the
+day.
+
+We should probably assess oos performance now. Sample 2,000 diamonds and use these to create a training set of 1,800 random diamonds and a test set of 200 random diamonds. Define K and do this splitting:
+
+```{r}
+n_oos = sample(1 : n, 2000)
+n_train = sample(n_oos, 1800)
+n_test = setdiff(n_oos, n_train)
+
+K = 10
+
+diamonds_test = diamonds[n_test, ]
+diamonds_train = diamonds[n_train, ]
+```
+
+Compute in and out of sample performance for models A-F. Use s_e as the metric (standard error of the residuals). Create a list with keys A, B, ..., F to store these metrics. Remember the performances here will be worse than before since before you're using nearly 52,000 diamonds to build a model and now it's only 1,800! 
+
+```{r}
+mod_a_oos = lm(ln_price ~ ln_carat, diamonds_train)
+mod_b_oos = lm(ln_price ~ ln_carat * clarity, diamonds_train)
+mod_c_oos = lm(ln_price ~ ln_carat * (clarity + cut + color), diamonds_train)
+mod_d_oos = lm(ln_price ~ (ln_carat + log(x) + log(y) + log(z) + log(depth) + log(table)) * (clarity + cut + color), diamonds_train)
+mod_e_oos = lm(ln_price ~ (ln_carat + log(x) + log(y) + log(z) + log(depth) + log(table)) * (clarity + cut + color) + (carat + x + y + z + depth + table) * (clarity + cut + color), diamonds_train)
+mod_f_oos = lm(ln_price ~ (ln_carat + log(x) + log(y) + log(z) + log(depth) + log(table)) * (clarity + cut + color) + (carat + x + y + z + depth + table) * (clarity + cut + color) + (poly(carat,3) + poly(x,3) + poly(y,3) + poly(z,3) + poly(depth,3) + poly(table,3)) * (clarity + cut + color), diamonds_train)
+
+oosRMSEs = list(
+  'A' = sqrt(mean((predict(mod_a_oos, diamonds_test) - diamonds_test$ln_price)^2)),
+  'B' = sqrt(mean((predict(mod_b_oos, diamonds_test) - diamonds_test$ln_price)^2)),
+  'C' = sqrt(mean((predict(mod_c_oos, diamonds_test) - diamonds_test$ln_price)^2)),
+  'D' = sqrt(mean((predict(mod_d_oos, diamonds_test) - diamonds_test$ln_price)^2)),
+  'E' = sqrt(mean((predict(mod_e_oos, diamonds_test) - diamonds_test$ln_price)^2)),
+  'F' = sqrt(mean((predict(mod_f_oos, diamonds_test) - diamonds_test$ln_price)^2))
+)
+
+oosRMSEs
+```
+
+You computed oos metrics only on n_* = 200 diamonds. What problem(s) do you expect in these oos metrics?
+
+Most likely instability issues, i.e. the oos metrics themselves are distributed with some variance. So if the testing set is small, we
+could've obtained a "lucky" or "unlucky" set of metrics, so it won't be representative of the real oos for larger n.
+
+To do the K-fold cross validation we need to get the splits right and crossing is hard. We've developed code for this already in a previous lab.
+
+```{r}
+temp = rnorm(n)
+folds_vec = cut(temp, breaks = quantile(temp, seq(0, 1, length.out = K + 1)), include.lowest = TRUE, labels = FALSE)
+rm(temp)
+head(folds_vec, 200)
+```
+
+Do the K-fold cross validation for model F and compute the overall s_e and s_s_e. 
+
+```{r}
+se_vec = numeric(K)
+
+for (k in 1:K) {
+  
+  test_idx = which(folds_vec == k)
+  train_idx = which(folds_vec != k)
+  
+  train_data = diamonds[train_idx, ]
+  test_data = diamonds[test_idx, ]
+  
+  mod_f_k = lm(
+    ln_price ~ (ln_carat + log(x) + log(y) + log(z) + log(depth) + log(table)) * (clarity + cut + color) + 
+      (carat + x + y + z + depth + table) * (clarity + cut + color) + 
+      (poly(carat,3) + poly(x,3) + poly(y,3) + poly(z,3) + poly(depth,3) + poly(table,3)) * (clarity + cut + color),
+    data = train_data
+  )
+  
+  preds = predict(mod_f_k, test_data)
+  
+  se_vec[k] = sqrt(mean((preds - test_data$ln_price)^2))
+}
+
+se_overall = mean(se_vec)
+s_se = sd(se_vec)
+
+se_overall
+s_se
+```
+
+Does K-fold CV help reduce variance in the oos s_e? Discuss.
+
+Yes it does, simply because it "artifically" increases the testing size. Naturally the oos s_e will stabilize.
+
+Imagine using the entire rest of the dataset besides the 2,000 training observations divvied up into slices of 200. Measure the oos error for each slice on Model F in a vector `s_e_s_F` and compute the `s_s_e_F` and also plot it.
+
+```{r}
+rest_idx = setdiff(1:nrow(diamonds), n_oos)
+rest_data = diamonds[rest_idx, ]
+
+K_rest = floor(nrow(rest_data) / 200)
+
+s_e_s_F = numeric(K_rest)
+
+for (i in 1:K_rest) {
+  
+  idx = ((i - 1) * 200 + 1):(i * 200)
+  slice_i = rest_data[idx, ]
+  
+  e_i = predict(mod_f_oos, slice_i) - slice_i$ln_price
+  s_e_s_F[i] = sqrt(sum(e_i^2) / length(e_i))
+}
+
+s_s_e_F = sd(s_e_s_F)
+
+s_s_e_F
+
+ggplot(data.frame(s_e_s_F = s_e_s_F)) + 
+  geom_histogram(aes(x = s_e_s_F))
+
+ggplot(data.frame(s_e_s_F = s_e_s_F)) + 
+  geom_histogram(aes(x = s_e_s_F)) + 
+  geom_vline(xintercept = s_s_e_F)
+```
+
+
+#Model Selection with Three Splits: Select from M models
+
+We employ the diamonds dataset and specify M models nested from simple to more complex. We store the models as strings in a list (i.e. a hashset)
+
+```{r}
+?ggplot2::diamonds
+model_formulas = c(
+  "carat",
+  "carat + cut",
+  "carat + cut + color",
+  "carat + cut + color + clarity",
+  "carat + cut + color + clarity + x + y + z",
+  "carat + cut + color + clarity + x + y + z + depth",
+  "carat + cut + color + clarity + x + y + z + depth + table",
+  "carat * (cut + color + clarity) + x + y + z + depth + table",
+  "(carat + x + y + z) * (cut + color + clarity) + depth + table",
+  "(carat + x + y + z + depth + table) * (cut + color + clarity)",
+  "(poly(carat, 2) + x + y + z + depth + table) * (cut + color + clarity)",
+  "(poly(carat, 2) + poly(x, 2) + poly(y, 2) + poly(z, 2) + depth + table) * (cut + color + clarity)",
+  "(poly(carat, 2) + poly(x, 2) + poly(y, 2) + poly(z, 2) + poly(depth, 2) + poly(table, 2)) * (cut + color + clarity)",
+  "(poly(carat, 2) + poly(x, 2) + poly(y, 2) + poly(z, 2) + poly(depth, 2) + poly(table, 2) + log(carat) + log(x) + log(y) + log(z)) * (cut + color + clarity)",
+  "(poly(carat, 2) + poly(x, 2) + poly(y, 2) + poly(z, 2) + poly(depth, 2) + poly(table, 2) + log(carat) + log(x) + log(y) + log(z) + log(depth)) * (cut + color + clarity)",
+  "(poly(carat, 2) + poly(x, 2) + poly(y, 2) + poly(z, 2) + poly(depth, 2) + poly(table, 2) + log(carat) + log(x) + log(y) + log(z) + log(depth) + log(table)) * (cut + color + clarity)",
+  "(poly(carat, 2) + poly(x, 2) + poly(y, 2) + poly(z, 2) + poly(depth, 2) + poly(table, 2) + log(carat) + log(x) + log(y) + log(z) + log(depth) + log(table)) * (cut + color + clarity + poly(carat, 2) + poly(x, 2) + poly(y, 2) + poly(z, 2) + poly(depth, 2) + poly(table, 2) + log(carat) + log(x) + log(y) + log(z) + log(depth) + log(table))"
+)
+model_formulas = paste0("price ~ ", model_formulas)
+M = length(model_formulas)
+```
+
+In order to use the formulas with logs we need to eliminate rows with zeros in those measurements:
+
+```{r}
+diamonds_cleaned = ggplot2::diamonds
+diamonds_cleaned = diamonds_cleaned[
+  diamonds_cleaned$carat > 0 &
+  diamonds_cleaned$x > 0 &
+  diamonds_cleaned$y > 0 &
+  diamonds_cleaned$z > 0 &
+  diamonds_cleaned$depth > 0 &
+  diamonds_cleaned$table > 0, #all columns
+]
+```
+
+Split the data into train, select and test. Each set should have 1/3 of the total data.
+
+```{r}
+n = nrow(diamonds_cleaned)
+set.seed(1)
+train_idx = sample(1 : n, round(n / 3))
+select_idx = sample(setdiff(1 : n, train_idx), round(n / 3))
+test_idx = setdiff(1 : n, c(train_idx, select_idx))
+diamonds_train =  diamonds_cleaned[train_idx, ]
+diamonds_select = diamonds_cleaned[select_idx, ]
+diamonds_test =   diamonds_cleaned[test_idx, ]
+```
+
+Find the oosRMSE on the select set for each model. Save the number of df in each model while you're doing this as we'll need it for later.
+
+```{r}
+dfs = array(NA, M)
+oosRMSEs = array(NA, M)
+n_select = nrow(diamonds_select)
+
+for (m in 1:M){
+  mod = lm(model_formulas[m], data = diamonds_train)
+  yhat = predict(mod, diamonds_select)
+  e = diamonds_select$price - yhat
+  oosRMSEs[m] = sqrt(sum(e^2) / n_select)
+  dfs[m] = mod$rank
+}
+```
+
+Plot the oosRMSE by model complexity (df in model)
+
+```{r}
+#needed help from Gemini for this one - we haven't done ggplots yet
+pacman::p_load(ggplot2)
+ggplot(data.frame(df = dfs, oosRMSE = oosRMSEs)) +
+  geom_point(aes(x = df, y = oosRMSE), size = 3) +
+  geom_line(aes(x = df, y = oosRMSE)) +
+  ylim(1, 1e5) + 
+  scale_y_log10()
+```
+
+Select the best model by oosRMSE and find its oosRMSE on the test set.
+
+```{r}
+m_star = which.min(oosRMSEs)
+model_formulas[m_star]
+dfs[m_star]
+
+#training on the training and select sets
+mod = lm(model_formulas[m_star], data = rbind(diamonds_train, diamonds_select))
+
+yhat = predict(mod, diamonds_test)
+e = diamonds_test$price - yhat
+sqrt(sum(e^2) / nrow(diamonds_test))
+oosRMSEs[m_star]
+```
+
+Did we overfit the select set? Discuss why or why not.
+
+The test set returned a lower RMSE which means we actually did better oos than in-sample. Thus we did not overfit.
+
+Create the final model object `g_final`.
+
+```{r}
+g_final = lm(model_formulas[m_star], data = rbind(diamonds_train, diamonds_select, diamonds_test))
+```
+
+
+#Model Selection with Three Splits: Hyperparameter selection
+
+We will use an algorithm that I historically taught in 324W but now moved to 343 so I can teach it more deeply using the Bayesian topics from 341. The regression algorithm is called "ridge" and it involves solving for the slope vector via:
+
+b_ridge := (X^T X + lambda I_(p+1))^-1 X^T y
+
+Note how if lambda = 0, this is the same algorithm as OLS. If lambda becomes very large then b_ridge is pushed towards all zeroes. So ridge is good at weighting only features that matter.
+
+However, lambda is a hyperparameter >= 0 that needs to be selected.
+
+We will work with the boston housing dataset except we will add 250 garbage features consisting of iid N(0,1) realizations. We will also standardize the columns so they're all xbar = 0 and s_x = 1. This is shown to be important in 343.
+
+```{r}
+rm(list = ls())
+?MASS::Boston
+y = MASS::Boston$medv
+X = model.matrix(medv ~ ., MASS::Boston)
+n = nrow(X)
+p_garbage = 250
+set.seed(1)
+X = cbind(X, matrix(rnorm(n * p_garbage), nrow = n))
+X = apply(X, 2, function(x_dot_j){
+                  (x_dot_j - mean(x_dot_j)) / sd(x_dot_j)
+                })
+X[, 1] = 1 #we standardized the intercept column which became zeroes - make it an intercept again
+dim(X)
+p_plus_one = ncol(X)
+```
+
+
+Now we split it into 300 train, 100 select and 106 test. 
+
+```{r}
+set.seed(1)
+train_idx = sample(1 : n, 300)
+select_idx = sample(setdiff(1 : n, train_idx), 100)
+test_idx = setdiff(1 : n, c(train_idx, select_idx))
+
+X_train = X[train_idx, ]
+y_train = y[train_idx]
+
+X_select = X[select_idx, ]
+y_select = y[select_idx]
+
+X_test = X[test_idx, ]
+y_test = y[test_idx]
+```
+
+We now create a grid of M = 200 models indexed by lambda. The lowest lambda should be zero (which is OLS) and the highest lambda can be 100.
+
+```{r}
+M = 200
+lambda_grid = seq(from = 0, to = 100, length.out = M)
+```
+
+Now find the oosRMSE on the select set on all models each with their own lambda value.
+
+```{r}
+oos_RMSEs = array(NA, M)
+for(m in 1 : M){
+  lambda = lambda_grid[m]
+  X_train_t = t(X_train)
+  b_ridge = solve(X_train_t %*% X_train + lambda * diag(p_plus_one)) %*% X_train_t %*% y_train
+  y_hat = X_select %*% b_ridge
+  oos_RMSEs[m] = sd(y_select - y_hat)
+}
+```
+
+Plot the oosRMSE by the value of lambda.
+
+```{r}
+ggplot(data.frame(oos_RMSEs = oos_RMSEs)) +
+  geom_point(aes(x = 1:M, y = oos_RMSEs)) + 
+  scale_y_log10()
+```
+
+Select the model with the best oosRMSE on the select set and find its oosRMSE on the test set.
+
+```{r}
+lambda_star = lambda_grid[which.min(oos_RMSEs)]
+
+X_train_select = data.frame(rbind(X_train, X_select))
+y_train_select = c(y_train, y_select)
+
+b_ridge_lambda_star = solve(t(X_train_select) %*% t(t(X_train_select)) + lambda_star * diag(p_plus_one)) %*% t(X_train_select) %*% y_train_select
+y_hat_test = X_test %*% b_ridge_lambda_star
+oosRMSE = sd(y_test - y_hat_test)
+oosRMSE
+```
+
+Create the final model object `g_final`.
+
+```{r}
+b_ridge_final = solve(t(X) %*% X + lambda_star * diag(p_plus_one)) %*% t(X) %*% y
+```
+
+
+#Model Selection with Three Splits: Forward stepwise modeling
+
+We will use the adult data
+
+```{r}
+rm(list = ls())
+pacman::p_load_gh("coatless/ucidata") #load from github
+data(adult)
+adult = na.omit(adult) #remove any observations with missingness
+n = nrow(adult)
+?adult
+#let's remove "education" as its duplicative with education_num
+adult$education = NULL
+```
+
+
+To implement forward stepwise, we need a "full model" that contains anything and everything we can possible want to use as transformed predictors. Let's first create log features of all the numeric features. Instead of pure log, use log(value + 1) to handle possible zeroes.
+
+```{r}
+skimr::skim(adult)
+#this gives us the list of numeric features to create logs
+adult$log_age = log(adult$age + 1)
+adult$log_fnlwgt = log(adult$fnlwgt + 1)
+adult$log_education_num = log(adult$education_num + 1)
+adult$log_capital_gain = log(adult$capital_gain + 1)
+adult$log_capital_loss = log(adult$capital_loss + 1)
+adult$log_hours_per_week = log(adult$hours_per_week + 1)
+```
+
+Now let's create a model matrix Xfull that contains all first order interactions. How many degrees of freedom in this "full model"?
+
+```{r}
+Xfull = model.matrix(income ~ . * ., data = adult)
+dim(Xfull)
+```
+
+Now let's split it into train, select and test sets. Because this will be a glm, model-building (training) will be slow, so let's keep the training set small at 2,000. Since prediction is fast, we can divide the others evenly among select and test.
+
+```{r}
+y = ifelse(adult$income == ">50K", 1, 0)
+
+n_sub = 2000
+n_train = sample(1:nrow(Xfull), n_sub)
+n_select = sample(setdiff(1:nrow(Xfull), n_train), n_sub)
+n_test = sample(setdiff(1:nrow(Xfull), c(n_train, n_select)), n_sub)
+
+p_plus_one = ncol(Xfull)
+
+
+Xfull_train =  Xfull[n_train, ]
+Xfull_select = Xfull[n_select, ]
+Xfull_test =   Xfull[n_test, ]
+y_train =      y[n_train]
+y_select =     y[n_select]
+y_test =       y[n_test]
+```
+
+Now let's use the code from class to run the forward stepwise modeling. As this is binary classification, let's use logistic regression and to measure model performance, let's use the Brier score. Compute the Brier score in-sample (on training set) and oos (on selection set) for every iteration of j, the number of features selected from the greedy selection procedure.
+
+```{r}
+#following the skeleton from lecture 16
+included_features_by_iter = c()
+in_sample_brier_by_iteration = c()
+oos_brier_by_iteration = c()
+i = 1
+
+repeat {
+  all_briers = array(NA, p_plus_one)
+  for (j_try in 1:p_plus_one){
+    if (j_try %in% included_features_by_iter){
+      next 
+    }
+    Xmm_sub = Xfull_train[, c(included_features_by_iter, j_try), drop = FALSE]
+    logistic_mod = suppressWarnings(glm(y_train ~ 0 + ., data = data.frame(Xmm_sub), family = "binomial"))
+    phat = suppressWarnings(predict(logistic_mod, data.frame(Xmm_sub)))
+    all_briers[j_try] = -mean((y_train - phat)^2) 
+  }
+  j_star = which.max(all_briers)
+  included_features_by_iter = c(included_features_by_iter, j_star)
+  in_sample_brier_by_iteration = c(in_sample_brier_by_iteration, all_briers[j_star])
+  
+  Xmm_sub = Xfull_train[, included_features_by_iter, drop = FALSE]
+  logistic_mod = suppressWarnings(glm(y_train ~ 0 + ., data = data.frame(Xmm_sub), family = "binomial"))
+  phat_select = suppressWarnings(predict(logistic_mod, data.frame(Xfull_select[, included_features_by_iter, drop = FALSE])))
+  oos_brier = -mean((y_select - phat_select)^2)
+  oos_brier_by_iteration = c(oos_brier_by_iteration, oos_brier)
+  
+  cat("i =", i, "in sample: se = ", all_briers[j_star], "oos_se", oos_brier, "added:", colnames(Xfull_train)[j_star], "\n")
+  
+  i = i + 1
+  if (i > n_sub || i > p_plus_one){
+    break
+  }
+}
+```
+
+Plot the in-sample Brier score (in red) and oos Brier score (in blue) by the number of features used.
+
+```{r}
+sim_results = data.frame(
+  iteration = 1:length(in_sample_brier_by_iteration),
+  in_sample_brier_by_iteration = in_sample_brier_by_iteration,
+  oos_brier_by_iteration = oos_brier_by_iteration
+)
+
+ggplot(sim_results) +
+  geom_line(aes(x = iteration, y = in_sample_brier_by_iteration), color = 'red') +
+  geom_line(aes(x = iteration, y = oos_brier_by_iteration), color = 'blue')
+```
+
+Select the model with the best oos Brier score on the select set and find its oos Brier score on the test set.
+
+```{r}
+mod_star = which.max(oos_brier_by_iteration)
+featurs_star = sort(colnames(Xfull_train)[included_features_by_iter[1:mod_star]])
+
+X_train_select = data.frame(rbind(Xfull_train, Xfull_select))
+y_train_select = c(y_train, y_select)
+
+mod_final = glm(y_train_select ~ 0 + ., data = X_train_select[included_features_by_iter[1:mod_star]], family = "binomial")
+phat_test = predict(mod_final, data.frame(Xfull_test[, included_features_by_iter[1:mod_star], drop = FALSE]))
+oos_brier = -mean((y_test - phat_test)^2)
+oos_brier
+```
+
+Create the final model object `g_final`.
+
+```{r}
+g_final = glm(y ~ 0 + ., data.frame(Xfull[,included_features_by_iter[1 : mod_star]]), family = "binomial")
+```
