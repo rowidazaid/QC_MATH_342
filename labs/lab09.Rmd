@@ -1,0 +1,464 @@
+---
+title: "Lab 9"
+author: "Rowida Zaid"
+output: pdf_document
+---
+
+
+#Rcpp and optimizing R
+
+Write a function `dot_product_R` in R that takes in two vectors `v1` and `v2` and returns their dot product.
+
+```{r}
+dot_product_R = function(v1, v2){
+  sum(v1 * v2)
+}
+```
+
+Write a function `dot_product_cpp` in C++ and make sure it compiles.
+
+```{r}
+pacman::p_load(Rcpp)
+cppFunction('
+  double dot_product_cpp(NumericVector v1, NumericVector v2) {
+    double dot_product = 0;
+    for(int i = 0; i < v1.size(); i++){
+      dot_product += v1[i] * v2[i];
+    }
+    return dot_product;
+  }
+')
+```
+
+Create two vectors of standard normal realizations with length `n=1e6` and test the different in speed.
+
+```{r}
+n = 1e6
+v1 = rnorm(n)
+v2 = rnorm(n)
+
+pacman::p_load(microbenchmark)
+microbenchmark(
+  dot_product_R(v1, v2), 
+  dot_product_cpp(v1, v2),
+  times = 1000
+)
+```
+
+Implement the Gram Schmidt routine as a C++ function `gram_schmidt_cpp`.
+
+```{r}
+cppFunction('
+NumericMatrix gram_schmidt_cpp(NumericMatrix X) {
+  int n = X.nrow();
+  int p = X.ncol();
+  NumericMatrix V(n, p);
+  NumericMatrix Q(n, p);
+
+  //Orthogonalizing
+  for (int j = 0; j < p; j++) {
+    V(_, j) = X(_, j);
+
+    for (int k = 0; k < j; k++) {
+      double dot_vk_vj = sum(V(_, k) * V(_, j));
+      double dot_vk_vk = sum(V(_, k) * V(_, k));
+
+      V(_, j) = V(_, j) - (dot_vk_vj / dot_vk_vk) * V(_, k);
+    }
+  }
+
+  //Normalizing
+  for (int j = 0; j < p; j++) {
+    double norm = sqrt(sum(V(_, j) * V(_, j)));
+    Q(_, j) = V(_, j) / norm;
+  }
+
+  return Q;
+}
+')
+```
+
+Here is the implementation in R for reference taken from lab 5:
+
+```{r}
+gram_schmidt_R = function(X){
+  #first create orthogonal matrix
+  V = matrix(NA, nrow = nrow(X), ncol = ncol(X))
+  V[, 1] = X[, 1]
+  
+  for (j in 2 : ncol(X)){
+    V[, j] = X[, j]
+    
+    for (k in 1 : (j-1)){
+      v_k = V[, k, drop = FALSE]
+      V[, j] = V[, j, drop = FALSE] - (t(t(v_k)) %*% t(v_k) / sum(v_k^2)) %*% t(t(X[, j])) #i.e. the orthogonal projection of X[, j] onto v_k
+    }
+  }
+  
+  Q = matrix(NA, nrow = nrow(X), ncol = ncol(X))
+  for (j in 1 : ncol(X)){
+    Q[, j] = V[, j] / sqrt(sum(V[, j]^2))
+  }
+  Q
+}
+```
+
+Now let's see how much faster C++ is by running it on the boston housing data design matrix
+```{r}
+X = model.matrix(medv ~ ., MASS::Boston)
+
+microbenchmark(
+  gram_schmidt_R(X),
+  gram_schmidt_cpp(X),
+  times = 10
+)
+```
+
+Create a variable `n` to be 10 and a variable `Nvec` to be 100 initially. Create a random vector via `rnorm` `Nvec` times and load it into a `Nvec` x `n` dimensional matrix.
+
+```{r}
+n = 10
+Nvec = 100
+Nvec_by_n = matrix(data = NA, nrow = Nvec, ncol = n)
+
+for (i in (1 : Nvec)) {
+  Nvec_by_n[i, ] = rnorm(n)
+}
+```
+
+Write a function `all_angles` that measures the angle between each of the pairs of the `Nvec` vectors. You should measure the vector on a scale of 0 to 180 degrees with negative angles coerced to be positive.
+
+```{r}
+all_angles = function(X){
+  n = nrow(X)
+  angleMatrix = matrix(data = NA, nrow = n, ncol = n)
+  
+  for(i in 1:n){
+    for(j in 1:i){
+      dot_product = sum(X[i, ] * X[j, ])
+      norm_i = sqrt(sum(X[i, ] * X[i, ]))
+      norm_j = sqrt(sum(X[j, ] * X[j, ]))
+      
+      cosine_theta = dot_product / (norm_i * norm_j)
+      
+      angleMatrix[i, j] = acos(cosine_theta) * (180 / pi)
+    }
+  }
+  angleMatrix
+}
+
+angles = all_angles(Nvec_by_n)
+```
+
+Plot the density of these angles.
+
+```{r}
+angles = as.vector(angles)[!is.na(angles)]
+
+pacman::p_load(ggplot2)
+
+ggplot(data = data.frame(angle = angles)) +
+  aes(x = angle) +
+  geom_histogram(binwidth = 1, fill = "pink", color = "deeppink3")
+```
+
+Write an Rcpp function `all_angles_cpp` that does the same thing. Use an IDE if you want, but write it below in-line.
+
+```{r}
+cppFunction('
+NumericMatrix all_angles_cpp(NumericMatrix X) {
+  int n = X.nrow();
+  
+  NumericMatrix angleMatrix(n, n);
+  
+  for(int i = 0; i < n; i++){
+    for(int j = 0; j < i; j++){
+      double dot_product = sum(X(i, _) * X(j, _));
+      double norm_i = sqrt(sum(X(i, _) * X(i, _)));
+      double norm_j = sqrt(sum(X(j, _) * X(j, _)));
+      
+      double cosine_theta = dot_product / (norm_i * norm_j);
+      
+      angleMatrix(i, j) = acos(cosine_theta) * (180 / M_PI);
+    }
+  }
+  return angleMatrix;
+}
+')
+```
+
+Test the time difference between these functions for `n = 1000` and `Nvec = 100, 500, 1000, 5000` using the package `microbenchmark`.  Store the results in a matrix with rows representing `Nvec` and two columns for base R and Rcpp.
+
+```{r}
+Nvecs = c(100, 500, 1000, 5000)
+
+results_for_time = data.frame(
+  Nvec = Nvecs,
+  time_for_base_R = rep(NA, length(Nvecs)),
+  time_for_cpp = rep(NA, length(Nvecs))
+)
+for (i in 1 : length(Nvecs)){
+  X = matrix(rnorm(n * Nvecs[i]), nrow = Nvecs[i])
+  results_for_time$time_for_base_R[i] = system.time(all_angles(X))[3]
+  results_for_time$time_for_cpp[i] = system.time(all_angles_cpp(X))[3]
+}
+
+ggplot(results_for_time) + 
+  geom_line(aes(x = Nvec, y = time_for_base_R), col = "red") +
+  geom_line(aes(x = Nvec, y = time_for_cpp), col = "blue")
+
+```
+
+Plot the divergence of performance (in log seconds) over n using a line geometry. Use two different colors for the R and CPP functions. Make sure there's a color legend on your plot. We wil see later how to create "long" matrices that make such plots easier.
+
+```{r}
+ggplot(results_for_time) +
+  geom_line(aes(x = Nvec, y = log(time_for_base_R), color = "R")) +
+  geom_line(aes(x = Nvec, y = log(time_for_cpp), color = "C++")) +
+  scale_color_manual(values = c("R" = "red", "C++" = "blue"))
+```
+
+Let `Nvec = 10000` and vary `n` to be 10, 100, 1000. Plot the density of angles for all three values of `n` on one plot using color to signify `n`. Make sure you have a color legend. This is not easy.
+
+```{r}
+Nvec = 10000
+n_values = c(10, 100, 1000)
+
+angles_list = list() 
+
+for (i in 1:length(n_values)) {
+  n = n_values[i]
+  X = matrix(rnorm(Nvec * n), nrow = Nvec)
+  
+  angle_matrix = all_angles_cpp(X)
+  
+  current_angles = as.vector(angle_matrix)
+  current_angles = current_angles[current_angles > 0]
+  
+  angles_list[[i]] = data.frame(angle = current_angles, n_size = as.factor(n))
+  
+  #I have 16 GB RAM; just want to keep it clean
+  rm(X, angle_matrix, current_angles)
+  gc()
+}
+angles_df = do.call(rbind, angles_list)
+
+library(ggplot2)
+ggplot(angles_df) + 
+  geom_density(aes(x = angle, color = n_size))
+```
+
+Write an R function `nth_fibonnaci` that finds the nth Fibonnaci number via recursion but allows you to specify the starting number. For instance, if the sequence started at 1, you get the familiar 1, 1, 2, 3, 5, etc. But if it started at 0.01, you would get 0.01, 0.01, 0.02, 0.03, 0.05, etc.
+
+```{r}
+nth_fibonacci = function(n, starting_point = 1){
+  if (n == 1 || n == 2){
+    return(starting_point)
+  }
+  return(nth_fibonacci(n - 1, starting_point) + nth_fibonacci(n - 2, starting_point))
+}
+```
+
+Write an Rcpp function `nth_fibonnaci_cpp` that does the same thing. Use an IDE if you want, but write it below in-line.
+
+```{r}
+cppFunction('
+  double nth_fibonacci_cpp(int n, double starting_point = 1){
+    if (n == 1 || n == 2){
+      return starting_point;
+    }
+    return nth_fibonacci_cpp(n - 1, starting_point) + nth_fibonacci_cpp(n - 2, starting_point);
+  }
+')
+```
+
+Time the difference in these functions for n = 100, 200, ...., 1500 while starting the sequence at the smallest possible floating point value in R. Store the results in a matrix.
+
+```{r}
+#Our version was taking so long, so I had to ask Gemini for a better benchmark to use. I had to use low n's.
+ns = seq(from = 1, to = 25, by = 1)
+res_matrix = matrix(NA, nrow = length(ns), ncol = 3)
+colnames(res_matrix) = c("n", "R_time", "CPP_time")
+
+for (i in 1:length(ns)){
+  n_val = ns[i]
+  bm = microbenchmark(
+    R = nth_fibonacci(n_val, .Machine$double.eps),
+    CPP = nth_fibonacci_cpp(n_val, .Machine$double.eps),
+    times = 5
+  )
+  
+  res_matrix[i, "n"] = n_val
+  res_matrix[i, "R_time"] = median(bm$time[bm$expr == "R"])
+  res_matrix[i, "CPP_time"] = median(bm$time[bm$expr == "CPP"])
+}
+
+print(res_matrix)
+```
+
+Plot the divergence of performance (in log seconds) over n using a line geometry. Use two different colors for the R and CPP functions. Make sure there's a color legend on your plot.
+
+```{r}
+res_df = as.data.frame(res_matrix)
+
+ggplot(res_df) +
+  geom_line(aes(x = n, y = log(R_time), color = "R")) +
+  geom_line(aes(x = n, y = log(CPP_time), color = "C++")) +
+  scale_color_manual(values = c("R" = "red", "C++" = "blue"))
+```
+
+
+#YARF setup
+
+For the next couple of labs, I want you to make some use of a package I wrote that offers convenient and flexible tree-building and random forest-building. Make sure you have a JDK installed first
+
+https://www.oracle.com/java/technologies/downloads/
+
+Then try to install rJava
+
+```{r}
+options(java.parameters = "-Xmx4000m")
+pacman::p_load(rJava)
+.jinit()
+```
+
+If you have error, messages, try to google them. Everyone has trouble with rJava!
+
+If that worked, please try to run the following which will install YARF from my github:
+
+```{r}
+if (!pacman::p_isinstalled(YARF)){
+  pacman::p_install_gh("kapelner/YARF/YARFJARs", ref = "dev")
+  pacman::p_install_gh("kapelner/YARF/YARF", ref = "dev", force = TRUE)
+}
+pacman::p_load(YARF)
+```
+
+Please try to fix the error messages (if they exist) as best as you can. I can help on slack.
+
+# Regression Trees
+
+You can use the `YARF` package if it works, otherwise, use the `randomForest` package (the canonical R package for this algorithm).
+
+Let's take a look at a simulated sine curve. Below is the code for the data generating process:
+
+```{r}
+n_train = 500
+sigma = 0.3
+x_min = 0
+x_max = 10
+
+f_x = function(x){sin(x)}
+x_train = runif(n_train, x_min, x_max)
+y_train = f_x(x_train) + rnorm(n_train, 0, sigma) 
+```
+
+Plot an example dataset of size 500:
+
+```{r}
+n_test = 500
+x_example = runif(n_test, x_min, x_max)
+pacman::p_load(ggplot2)
+ggplot(data.frame(x = x_example, y = f_x(x_example) + rnorm(n_test, 0, sigma))) +
+  aes(x = x, y = y) +
+  geom_point()
+```
+
+Create a test set of size 500 from this data generating process:
+
+```{r}
+x_test = runif(n_test, x_min, x_max)
+y_test = f_x(x_test) + rnorm(n_test, 0, sigma)
+```
+
+Locate the optimal node size hyperparameter for the regression tree model. I believe you can use `randomForest` here by setting `ntree = 1`, `replace = FALSE`, `sampsize = n` (`mtry` is already set to be 1 because there is only one feature) and then you can set `nodesize`. Plot nodesize by out of sample s_e. Plot.
+
+```{r}
+N_0_selection = seq(from = 1, to = n_train, by = 10)
+
+oos_ses = array(NA, length(N_0_selection))
+
+for (m in seq_along(N_0_selection)){
+  
+  g_m = YARFCART(X = data.frame(x = x_train), y = y_train, nodesize = N_0_selection[m], calculate_oob_error = FALSE)
+  y_hat_test = predict(g_m, data.frame(x = x_test))
+  
+  oos_ses[m] = sd(y_test - y_hat_test)
+}
+
+ggplot(data.frame(N_0_selection = N_0_selection, oos_ses = oos_ses)) + 
+  aes(x = N_0_selection, y = oos_ses) + 
+  geom_point()
+```
+
+Plot the regression tree model g(x) with the optimal node size.
+
+```{r}
+optimal_n0 = N_0_selection[which.min(oos_ses)]
+
+g = YARFCART(X = data.frame(x = x_train), y = y_train, nodesize = N_0_selection[which.min(oos_ses)], calculate_oob_error = FALSE)
+
+x_grid = seq(x_min, x_max, length.out = 1000)
+y_hat_grid = predict(g, data.frame(x = x_grid))
+
+ggplot() +
+  geom_point(data = data.frame(x = x_train, y = y_train), aes(x = x, y = y), alpha = 0.3) +
+  geom_line(data = data.frame(x = x_grid, y = y_hat_grid), 
+            aes(x = x, y = y), color = "red", linewidth = 1)
+```
+
+Find the oosRMSE of this optimal-node-size model.
+
+```{r}
+y_hat_test = predict(g, data.frame(x = x_test))
+
+oos_rmse = sqrt(mean((y_test - y_hat_test)^2))
+
+oos_rmse
+```
+
+# Regression Trees
+
+You can use the `YARF` package if it works, otherwise, use the `randomForest` package (the canonical R package for this algorithm).
+
+Let's take a look at a simulated sine curve. Below is the code for the data generating process:
+
+```{r}
+n = 500
+sigma = 0.3
+x_min = 0
+x_max = 10
+
+f_x = function(x){sin(x)}
+x = runif(n, x_min, x_max)
+y = f_x(x) + rnorm(n, 0, sigma)
+```
+
+Provide the bias-variance decomposition of this DGP fit with the tree model fitted with the optimal N_0 from the previous lab. It is a lot of code, but it is in the practice lectures. If your three numbers don't add up within two significant digits, increase your resolution.
+
+```{r}
+n_sims = 1000
+x_fixed = 5
+true_f_x = sin(x_fixed)
+
+predictions = numeric(n_sims)
+
+for (s in 1:n_sims) {
+  x_sim = runif(n_train, 0, 10)
+  y_sim = sin(x_sim) + rnorm(n_train, 0, sigma)
+  g_sim = YARFCART(X = data.frame(x = x_sim), y = y_sim, nodesize = optimal_n0, calculate_oob_error = FALSE)
+  predictions[s] = predict(g_sim, data.frame(x = x_fixed))
+}
+
+avg_prediction = mean(predictions)
+bias_sq = (avg_prediction - true_f_x)^2
+variance = var(predictions)
+noise = sigma^2
+total_mse = mean((predictions - (true_f_x + rnorm(n_sims, 0, sigma)))^2)
+
+cat("Bias^2: ", bias_sq, "\n")
+cat("Variance: ", variance, "\n")
+cat("Noise: ", noise, "\n")
+cat("Sum of parts: ", bias_sq + variance + noise, "\n")
+cat("Actual Total MSE: ", total_mse, "\n")
+```
