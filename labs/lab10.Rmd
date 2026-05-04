@@ -1,0 +1,643 @@
+---
+title: "Lab 10"
+author: "Rowida Zaid"
+output: pdf_document
+---
+
+
+
+# Classification Trees
+
+Let's get the letter recognition data from the `mlbench` package.
+
+```{r}
+rm(list = ls())
+pacman::p_load(mlbench)
+data(LetterRecognition, package = "mlbench")
+n = nrow(LetterRecognition)
+skimr::skim(LetterRecognition)
+```
+
+This dataset has 20,000 examples. Create a training-select-test split so that they each have 1,000 observations.
+
+```{r}
+set.seed(1)
+train_idx = sample(1 : n, 1000)
+select_idx = sample(setdiff(1 : n, train_idx), 1000)
+test_idx = sample(setdiff(1 : n, c(train_idx, select_idx)), 1000)
+letters_train = LetterRecognition[train_idx, ]
+letters_select = LetterRecognition[select_idx, ]
+letters_test = LetterRecognition[test_idx, ]
+```
+
+Find the optimal classification tree by using the model selection algorithm to optimize the nodesize hyperparameter. Use misclassification error as the performance metric.
+
+```{r}
+if (!pacman::p_isinstalled(YARF)){
+  pacman::p_install_gh("kapelner/YARF/YARFJARs", ref = "dev")
+  pacman::p_install_gh("kapelner/YARF/YARF", ref = "dev", force = TRUE)
+}
+pacman::p_load(YARF)
+nodesizes = seq(1, 20, by = 1)
+misclassification_errs = array(NA, length(nodesizes))
+for (m in 1 : length(nodesizes)){
+  tree_mod = YARFCART(letters_train[, -1], letters_train[, 1], nodesize = nodesizes[m])
+  misclassification_errs[m] = mean(letters_select[, 1] != predict(tree_mod, letters_select[, -1]))
+}
+```
+
+Plot the oos misclassification error by nodesize.
+
+```{r}
+ggplot(data.frame(nodesize = nodesizes, misclassification_error = misclassification_errs)) + 
+  aes(x = nodesize, y = misclassification_error) +
+  geom_point() + 
+  geom_line()
+```
+
+Construct the optimal classification tree on the union of train set and select set. Then estimate generalization error on test set. Save `y_hat_test` as we'll need it later.
+
+```{r}
+opt_nodesize = nodesizes[which.min(misclassification_errs)]
+letters_train_select = rbind(letters_train, letters_select)
+tree_mod_opt = YARFCART(letters_train_select[, -1], letters_train_select[, 1], nodesize = opt_nodesize)
+y_hat_test = predict(tree_mod_opt, letters_test[, -1])
+mean(letters_test[, 1] != y_hat_test)
+mean(letters_test[, 1] != names(sort(table(letters_train_select[, 1]), decreasing = TRUE)[1]))
+```
+
+Print out the top of the tree so we can have some level of interpretation to how the model g is predicting.
+
+```{r}
+illustrate_trees(tree_mod_opt, max_depth = 5, length_in_px_per_half_split = 30, open_file = TRUE)
+```
+
+Create a "confusion matrix". This means it shows every predicted level (which is a letter in our case) and every actual level. Here you'll see every type of error e.g. "P was predicted but the real letter is H", "M was predicted but the real letter is N" etc. This is really easy: one call to the `table` function is all you need.
+
+```{r}
+table(letters_test[, 1], y_hat_test)
+```
+
+Which errors are most prominent in this model?
+
+There were a few prominent misclassifications. The model tended to mistake some:
+- A's for L's
+- F's for P's
+- J's for F's
+- K's for H's
+- P's for O's
+- S's for Z's
+- X's for F's
+- Y's for F's and T's
+
+# Asymmetric Cost Modeling, ROC and DET curves
+
+Load the adult dataset and impute the missing data using the `missForest` package.
+
+```{r}
+pacman::p_load_gh("coatless/ucidata")
+pacman::p_load(missForest, tidyverse)
+
+data(adult)
+n = nrow(adult)
+
+#I was having issues with the data type of my columns and it wasn't allowing me to predict, so Gemini came up with this solution (Gemini > ChatGPT)
+adult = adult %>%
+  mutate(across(where(is.character), as.factor)) %>%
+  mutate(across(c(where(is.factor), -income), ~ fct_lump_prop(.x, prop = 0.02))) %>%
+  as.data.frame()
+
+#now impute
+imputed_adults = missForest(adult)$ximp
+
+#now restore the factors
+factor_cols = names(adult)[sapply(adult, is.factor)]
+for (col in factor_cols) {
+  imputed_adults[[col]] = fct_drop(imputed_adults[[col]])
+}
+```
+
+Then sample training and testing sets each of size 2,000:
+
+```{r}
+n_subset = 2000
+index_train = sample.int(n, n_subset, replace = FALSE)
+index_test = sample(setdiff(1:n, index_train), n_subset, replace = FALSE)
+
+adults_train = imputed_adults[index_train, ]
+adults_test = imputed_adults[index_test, ]
+```
+
+
+Fit a logistic regression model to the adult_train missingness-imputed data.
+
+```{r}
+model = glm(income ~ ., data = adults_train, family = binomial)
+```
+
+Use the function from class to calculate all the error metrics (misclassification error, precision, recall, F1, FDR, FOR) for the values of the probability threshold being 0.001, 0.002, ..., 0.999 in a tibble (dplyr data frame).
+
+```{r}
+pacman::p_load(tidyverse)# Predict and evaluate
+prob = predict(model, newdata = adults_test, type = "response")
+y_true = adults_test$income
+
+thresholds = seq(0.001, 0.999, by = 0.001)
+
+misclassification_error = rep(NA, length(thresholds))
+precision = rep(NA, length(thresholds))
+recall = rep(NA, length(thresholds))
+F1 = rep(NA, length(thresholds))
+FDR = rep(NA, length(thresholds))
+FOR = rep(NA, length(thresholds))
+
+for (i in 1:length(thresholds)) {
+  
+  t = thresholds[i]
+  
+  y_pred = ifelse(prob > t, ">50K", "<=50K")
+  
+  TP = sum(y_pred == ">50K" & y_true == ">50K")
+  TN = sum(y_pred == "<=50K" & y_true == "<=50K")
+  FP = sum(y_pred == ">50K" & y_true == "<=50K")
+  FN = sum(y_pred == "<=50K" & y_true == ">50K")
+  
+  misclassification_error[i] = (FP + FN) / (TP + TN + FP + FN)
+  
+  if ((TP + FP) == 0) {
+    precision[i] = NA
+    FDR[i] = NA
+  } else {
+    precision[i] = TP / (TP + FP)
+    FDR[i] = FP / (TP + FP)
+  }
+  
+  if ((TP + FN) == 0) {
+    recall[i] = NA
+  } else {
+    recall[i] = TP / (TP + FN)
+  }
+  
+  if (is.na(precision[i]) | is.na(recall[i]) | (precision[i] + recall[i] == 0)) {
+    F1[i] = NA
+  } else {
+    F1[i] = 2 * precision[i] * recall[i] / (precision[i] + recall[i])
+  }
+  
+  if ((TN + FN) == 0) {
+    FOR[i] = NA
+  } else {
+    FOR[i] = FN / (TN + FN)
+  }
+}
+
+asymmetric_predictions_results = tibble(
+  p_hat_threshold = thresholds,
+  misclassification_error = misclassification_error,
+  precision = precision,
+  recall = recall,
+  F1 = F1,
+  FDR = FDR,
+  FOR = FOR
+)
+```
+
+Calculate the column `total_cost` and append it to this data frame via `mutate`.
+
+```{r}
+#need to initialize some cost. These seem reasonable
+cost_FP = 5
+cost_FN = 1
+
+total_cost = rep(NA, length(thresholds))
+
+for (i in 1:length(thresholds)) {
+
+  t = thresholds[i]
+
+  y_pred = ifelse(prob > t, ">50K", "<=50K")
+
+  TP = sum(y_pred == ">50K" & y_true == ">50K")
+  TN = sum(y_pred == "<=50K" & y_true == "<=50K")
+  FP = sum(y_pred == ">50K" & y_true == "<=50K")
+  FN = sum(y_pred == "<=50K" & y_true == ">50K")
+
+  total_cost[i] = FP * cost_FP + FN * cost_FN
+}
+
+asymmetric_predictions_results$total_cost = total_cost
+```
+
+Which is the lowest total cost? What is the "winning" probability threshold value providing that minimum total cost?
+
+```{r}
+min(asymmetric_predictions_results$total_cost, na.rm = TRUE)
+
+asymmetric_predictions_results$p_hat_threshold[
+  which.min(asymmetric_predictions_results$total_cost)
+]
+```
+
+Plot an ROC curve in-sample and interpret.
+
+```{r}
+prob = predict(model, type = "response")
+y_true = adults_train$income == ">50K" 
+
+thresholds = seq(0, 1, by = 0.01)
+
+TPR = sapply(thresholds, function(t) sum(prob > t & y_true) / sum(y_true))
+FPR = sapply(thresholds, function(t) sum(prob > t & !y_true) / sum(!y_true))
+
+ggplot(data.frame(FPR, TPR)) +
+  aes(x = FPR, y = TPR) +
+  geom_line()
+```
+
+Interpretation:
+This curve looks good because we want to achieve something in the top left (high TPR, low FPR). Our curve plateaus fast enough to obtain a good
+value (FPR ~ 0.125, TPR ~ 0.75)
+
+Calculate AUC in-sample and interpret.
+
+```{r}
+ord = order(FPR)
+FPR_sorted = FPR[ord]
+TPR_sorted = TPR[ord]
+
+#width of each trapezoid
+delta_FPR = diff(FPR_sorted)
+
+#average height of each trapezoid
+mean_TPR = (TPR_sorted[-1] + TPR_sorted[-length(TPR_sorted)]) / 2
+
+#areas + sum
+auc_geometric = sum(delta_FPR * mean_TPR)
+
+print(auc_geometric)
+```
+
+Interpretation:
+This is an excellent number. This means that we got the ROC curve to go high early and quickly enough to cover a large area of the 1x1 grid.
+
+Plot a DET curve in-sample and interpret.
+
+```{r}
+
+thresholds_DET = seq(0, 1, by = 0.005)
+
+FPR = sapply(thresholds_DET, function(t) sum(prob > t & !y_true) / sum(!y_true))
+
+FNR = sapply(thresholds_DET, function(t) sum(prob <= t & y_true) / sum(y_true))
+
+valid_points = FPR > 0 & FPR < 1 & FNR > 0 & FNR < 1
+FPR_clean = FPR[valid_points]
+FNR_clean = FNR[valid_points]
+
+ggplot(data.frame(FPR, FNR)) + 
+  aes(x = FPR, y = FNR) +
+  geom_line()
+```
+
+Interpretation:
+This is also very good because the graph is pulled towards the origin, meaning we can achieve both low FPR and FNR.
+
+Plot an ROC curve oos and interpret.
+
+```{r}
+prob_test = predict(model, newdata = adults_test, type = "response")
+y_true_test = adults_test$income == ">50K"
+
+TPR = sapply(thresholds, function(t) sum(prob_test > t & y_true_test) / sum(y_true_test))
+FPR = sapply(thresholds, function(t) sum(prob_test > t & !y_true_test) / sum(!y_true_test))
+
+ggplot(data.frame(FPR, TPR)) +
+  aes(x = FPR, y = TPR) +
+  geom_line()
+```
+
+Interpretation:
+We're getting a similar shape to the in-sample case, which means we likely did not overfit.
+
+Calculate AUC oos and interpret.
+
+```{r}
+ord = order(FPR)
+FPR_sorted = FPR[ord]
+TPR_sorted = TPR[ord]
+
+delta_FPR = diff(FPR_sorted)
+
+mean_TPR = (TPR_sorted[-1] + TPR_sorted[-length(TPR_sorted)]) / 2
+
+auc_geometric = sum(delta_FPR * mean_TPR)
+
+print(auc_geometric)
+```
+
+Interpretation:
+This time our AUC was 0.888, which is around 0.03 worse than the in-sample but that's expected. We still did excellent out-of-sample.
+
+Plot a DET curve oos and interpret.
+
+```{r}
+thresholds_DET = seq(0.005, 0.995, by = 0.005)
+
+FPR = sapply(thresholds_DET, function(t) sum(prob_test > t & !y_true_test) / sum(!y_true_test))
+FNR = sapply(thresholds_DET, function(t) sum(prob_test <= t & y_true_test) / sum(y_true_test))
+
+valid_points = FPR > 0 & FPR < 1 & FNR > 0 & FNR < 1
+FPR_clean = FPR[valid_points]
+FNR_clean = FNR[valid_points]
+
+ggplot(data.frame(FPR_clean, FNR_clean)) + 
+  aes(x = FPR_clean, y = FNR_clean) +
+  geom_line()
+```
+
+Interpretation:
+Again we did very good out of sample. The DET curve is pulled in towards the origin.
+
+
+#YARF
+
+For the next couple of labs, I want you to make some use of a package I wrote that offers convenient and flexible tree-building and random forest-building. Make sure you have RTools installed (if you're on windows) and then a JDK installed:
+
+https://www.oracle.com/java/technologies/downloads/
+
+Then try to install rJava
+
+```{r}
+#waited for a bunch of code only for it to crash because i only allowed 8gb of ram at first...
+options(java.parameters = "-Xmx12g")
+pacman::p_load(rJava)
+.jinit()
+```
+
+If you have error, messages, try to google them. Everyone has trouble with rJava!
+
+If that worked, please try to run the following which will install YARF from my github:
+
+```{r}
+if (!pacman::p_isinstalled(YARF)){
+  pacman::p_install_gh("kapelner/YARF/YARFJARs", ref = "dev")
+  pacman::p_install_gh("kapelner/YARF/YARF", ref = "dev", force = TRUE)
+}
+pacman::p_load(YARF)
+```
+
+Please try to fix the error messages (if they exist) as best as you can. I can help on slack.
+
+
+
+#Bagged Trees and Random Forest
+
+Take a training sample of n = 2000 observations from the diamonds data.
+
+```{r}
+rm(list = ls())
+pacman::p_load(tidyverse)
+set.seed(1)
+diamonds_train = ggplot2::diamonds %>% 
+  sample_n(2000)
+```
+
+
+Using the diamonds data, find the oob s_e for a bagged-tree model using 1, 2, 5, 10, 20, 30, 40, 50, 100, 200, 300, 400, 500, 1000 trees. If you are using the `randomForest` package, you can create the bagged tree model via setting an argument within the RF constructor function. Plot.
+
+```{r}
+num_trees_values = c(1, 2, 5, 10, 20, 30, 40, 50, 100, 200, 300, 400, 500, 1000)
+oob_se_bagged_trees_mod_by_num_trees = array(NA, length(num_trees_values))
+for (m in 1 : length(num_trees_values)){
+  tree_mod = YARFBAG(diamonds_train[, -7], diamonds_train[, 7, drop = TRUE], num_trees = num_trees_values[m])
+  oob_se_bagged_trees_mod_by_num_trees[m] = tree_mod$rmse_oob
+}
+
+ggplot(data.frame(num_trees = num_trees_values, oob_rmse = oob_se_bagged_trees_mod_by_num_trees)) + 
+  aes(x = num_trees, y = oob_rmse) +
+  geom_point() + 
+  geom_line()
+```
+
+Find the bootstrap s_e for a RF model using 1, 2, 5, 10, 20, 30, 40, 50, 100, 200, 300, 400, 500, 1000 trees. If you are using the `randomForest` package, you can calculate oob residuals via `e_oob = y_train - rf_mod$predicted`. Plot.
+
+```{r}
+oob_se_rf_mod_by_num_trees = array(NA, length(num_trees_values))
+for (m in 1 : length(num_trees_values)){
+  tree_mod = YARF(diamonds_train[, -7], diamonds_train[, 7, drop = TRUE], num_trees = num_trees_values[m])
+  oob_se_rf_mod_by_num_trees[m] = tree_mod$rmse_oob
+}
+
+ggplot(data.frame(num_trees = num_trees_values, oob_rmse = oob_se_rf_mod_by_num_trees)) + 
+  aes(x = num_trees, y = oob_rmse) +
+  geom_point() + 
+  geom_line()
+```
+
+What is the percentage gain / loss in performance of the RF model vs bagged trees model for each number of trees? Gains are negative (as in lower oos s_e).
+
+```{r}
+cbind(
+  num_trees_values,
+  (oob_se_rf_mod_by_num_trees - oob_se_bagged_trees_mod_by_num_trees) / oob_se_bagged_trees_mod_by_num_trees * 100
+)
+```
+
+Why was this the result?
+
+RF may have reduced the correlation between the models, but we actually managed to reduce the bias term because we're now underfitting. It
+probably has something to do with our features. From our experience with the diamonds dataset so far, there are only a couple of strong features
+(carat for example) and a lot of weaker features (e.g. x,y,z).
+
+Plot oob s_e by number of trees for both RF and bagged trees by creating a long data frame from the two results.
+
+```{r}
+results_df = data.frame(
+  num_trees = rep(num_trees_values, 2),
+  oob_rmse = c(oob_se_bagged_trees_mod_by_num_trees, oob_se_rf_mod_by_num_trees),
+  model = rep(c("Bagged Trees", "Random Forest"), each = length(num_trees_values))
+)
+
+ggplot(results_df, aes(x = num_trees, y = oob_rmse, color = model)) + 
+  geom_point() + 
+  geom_line() +
+  theme_minimal() +
+  labs(title = "OOB RMSE by Number of Trees", x = "Number of Trees", y = "OOB RMSE")
+```
+
+Build RF models for 500 trees using different `mtry` values: 1, 2, ... the maximum. That maximum will be the number of features assuming that we do not binarize categorical features if you are using `randomForest` or the number of features assuming binarization of the categorical features if you are using `YARF`. Calculate oob s_e for all mtry values.
+
+```{r}
+oob_se_by_mtry = array(NA, ncol(diamonds_train))
+
+num_features = ncol(diamonds_train) - 1 # 9 predictors
+oob_se_by_mtry = array(NA, num_features)
+
+for (i in 1:num_features) {
+  tree_mod = YARF(diamonds_train[, -7], diamonds_train[, 7, drop = TRUE], num_trees = 500, mtry = i)
+  oob_se_by_mtry[i] = tree_mod$rmse_oob
+}
+```
+
+Plot oob s_e by mtry.
+
+```{r}
+ggplot(data.frame(mtry = 1:num_features, oob_rmse = oob_se_by_mtry)) + 
+  aes(x = mtry, y = oob_rmse) +
+  geom_point() + 
+  geom_line()
+```
+
+Take a sample of n = 2000 observations from the adult data and name it `adult_sample`. Then impute missing values using missForest (we will cover what this is later in.
+
+```{r}
+rm(list = ls())
+pacman::p_load(missForest)
+pacman::p_load(data.table)
+adult = data.table(adult)
+adult[, workclass := factor(workclass)]
+adult[, education := factor(education)]
+adult[, marital_status := factor(marital_status)]
+adult[, occupation := factor(occupation)]
+adult[, relationship := factor(relationship)]
+adult[, race := factor(race)]
+adult[, sex := factor(sex)]
+adult[, native_country := factor(native_country)]
+adult[, income := factor(income)]
+set.seed(1)
+pacman::p_load_gh("coatless/ucidata")
+adult_train = adult %>% 
+  sample_n(2000)
+adult_train = missForest(adult_train)$ximp
+```
+
+
+Using the adult_train data, find the bootstrap misclassification error for a bagged-tree model using 1, 2, 5, 10, 20, 30, 40, 50, 100, 200, 300, 400, 500, 1000 trees. Plot.
+
+```{r}
+num_trees_values = c(1, 2, 5, 10, 20, 30, 40, 50, 100, 200, 300, 400, 500, 1000)
+oob_me_bagged_trees_mod_by_num_trees = array(NA, length(num_trees_values))
+adult_train = data.frame(adult_train)
+
+for (m in 1 : length(num_trees_values)){
+  tree_mod = YARFBAG(adult_train[, -15], adult_train[, 15, drop = TRUE], num_trees = num_trees_values[m])
+  oob_me_bagged_trees_mod_by_num_trees[m] = tree_mod$misclassification_error
+}
+
+ggplot(data.frame(num_trees = num_trees_values, oob_me = oob_me_bagged_trees_mod_by_num_trees)) + 
+  aes(x = num_trees, y = oob_me) +
+  geom_point() + 
+  geom_line()
+```
+
+Using the adult_train data, find the bootstrap misclassification error for an RF model using 1, 2, 5, 10, 20, 30, 40, 50, 100, 200, 300, 400, 500, 1000 trees.
+
+```{r}
+oob_me_rf_mod_by_num_trees = array(NA, length(num_trees_values))
+
+for (m in 1 : length(num_trees_values)){
+  rf_mod = YARF(adult_train[, -15], adult_train[, 15, drop = TRUE], num_trees = num_trees_values[m])
+  oob_me_rf_mod_by_num_trees[m] = rf_mod$misclassification_error
+}
+
+ggplot(data.frame(num_trees = num_trees_values, oob_me = oob_me_rf_mod_by_num_trees)) + 
+  aes(x = num_trees, y = oob_me) +
+  geom_point() + 
+  geom_line() +
+  theme_minimal() +
+  labs(title = "RF OOB Misclassification Error", x = "Number of Trees", y = "OOB Error")
+```
+
+What is the percentage gain / loss in performance of the RF model vs bagged trees model?
+
+```{r}
+cbind(
+  num_trees_values,
+  (oob_me_rf_mod_by_num_trees - oob_me_bagged_trees_mod_by_num_trees) / oob_me_bagged_trees_mod_by_num_trees * 100
+)
+```
+
+Build RF models on adult_train for 500 trees using different `mtry` values: 1, 2, ... the maximum (see above as maximum is defined by the specific RF algorithm implementation). 
+
+```{r}
+temp_mod = YARF(adult_train[, -15], adult_train[, 15, drop = TRUE], num_trees = 1)
+max_mtry = temp_mod$p 
+
+oob_me_by_mtry = array(NA, max_mtry)
+
+for (i in 1:max_mtry) {
+  cat("Testing mtry =", i, "of", max_mtry, "\n")
+  rf_mod = YARF(adult_train[, -15], adult_train[, 15, drop = TRUE], 
+                num_trees = 500, 
+                mtry = i)
+  
+  oob_me_by_mtry[i] = rf_mod$misclassification_error
+}
+```
+
+
+Plot bootstrap misclassification error by `mtry`.
+
+```{r}
+ggplot(data.frame(mtry = 1:max_mtry, oob_me = oob_me_by_mtry)) + 
+  aes(x = mtry, y = oob_me) +
+  geom_point() + 
+  geom_line()
+```
+
+Is `mtry` an important hyperparameter to optimize when using the RF algorithm? Explain
+
+Yes. If mtry is low then you are severely underfitting because only a few features will be considered at a time. If mtry is too high, the
+correlation between models increases which defeats the purpose of random forests. Thus a middle ground must be found to minimize both
+corrrelation and bias errors
+
+Identify the best model among all values of `mtry`. Fit this RF model. Then report the following oob error metrics: misclassification error, precision, recall, F1, FDR, FOR and compute a confusion matrix.
+
+```{r}
+best_mtry = which.min(oob_me_by_mtry)
+best_mtry
+
+best_rf_mod = YARF(adult_train[, -15], adult_train[, 15, drop = TRUE], num_trees = 500, mtry = best_mtry)
+
+y_true = adult_train$income
+y_pred = best_rf_mod$y_hat_oob
+
+conf_matrix = table(Actual = y_true, Predicted = y_pred)
+conf_matrix
+
+TN = conf_matrix[1, 1]
+FP = conf_matrix[1, 2]
+FN = conf_matrix[2, 1]
+TP = conf_matrix[2, 2]
+
+misclassification_error = (FP + FN) / sum(conf_matrix)
+precision = TP / (TP + FP)
+recall = TP / (TP + FN)
+f1 = 2 * (precision * recall) / (precision + recall)
+fdr = FP / (FP + TP)
+for_error = FN / (FN + TN) 
+
+misclassification_error
+precision
+recall
+f1
+fdr
+for_error
+```
+
+Is this a good model? (yes/no and explain).
+
+#TO-DO
+
+There are probability asymmetric costs to the two types of errors. Assign two costs below and calculate oob total cost.
+
+```{r}
+fp_cost = 1 
+fn_cost = 3 
+
+oob_total_cost = (FP * fp_cost) + (FN * fn_cost)
+
+FP
+FB
+oob_total_cost
+```

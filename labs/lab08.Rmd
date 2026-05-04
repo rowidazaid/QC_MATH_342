@@ -1,0 +1,904 @@
+---
+title: "Lab 8"
+author: "Rowida Zaid"
+output: pdf_document
+---
+
+
+#Visualization with the package ggplot2
+
+I highly recommend using the [ggplot cheat sheet](https://rstudio.com/wp-content/uploads/2015/03/ggplot2-cheatsheet.pdf) as a reference resource. You will see questions that say "Create the best-looking plot". Among other things you may choose to do, remember to label the axes using real English, provide a title and subtitle. You may want to pick a theme and color scheme that you like and keep that constant throughout this lab. The default is fine if you are running short of time.
+
+Load up the `GSSvocab` dataset in package `carData` as `X` and drop all observations with missing measurements. This will be a very hard visualization exercise since there is not a good model for vocab.
+
+```{r}
+pacman::p_load(carData, ggplot2)
+X = na.omit(GSSvocab)
+?GSSvocab
+```
+
+Briefly summarize the documentation on this dataset. What is the data type of each variable? What do you think is the response variable the collectors of this data had in mind?
+
+TO-DO: The data collected from this survey includes information about each person's educational background (reported as `educ` (continuous),
+but binned as `educGroup` (ordinal categorical)), age (reported as `age` (continuous) and binned as `ageGroup` (ordinal categorical)),
+gender (binary), nativeBorn (whether the personw as born in the US (binary)), and the year that the person was surveyed (nominal).
+Then there is the `vocab` variable, which seems to be the intended response variable. It reports the score of a respondent's vocabulary test
+consisting of 10 questions (ordinal).
+
+Create two different plots and identify the best-looking plot you can to examine the `age` variable. Save the best looking plot as an appropriately-named PDF.
+
+```{r}
+age_density = ggplot(X) +
+  aes(x = age) + 
+  geom_density(color = "deeppink3", fill = "pink", alpha = 0.7)
+
+age_density
+ggplot(X) +
+  aes(x = age) + 
+  geom_histogram(color = "deeppink3", fill = "pink", alpha = 0.7)
+```
+
+Create two different plots and identify the best looking plot you can to examine the `vocab` variable. Save the best looking plot as an appropriately-named PDF.
+
+```{r}
+vocab_bar = ggplot(X) +
+  aes(x = factor(vocab)) +
+  geom_bar(color = "deeppink3", fill = "pink", alpha = 0.7)
+vocab_bar
+
+ggplot(X) +
+  aes(x = factor(vocab)) +
+  geom_dotplot(binwidth = 0.001, color = "deeppink3")
+```
+
+Create the best-looking plot you can to examine the `ageGroup` variable by `gender`. Does there appear to be an association? There are many ways to do this.
+
+ANS: There just seemes to be more females in general. Not necessarily a strong correlation.
+
+```{r}
+#What we developed in class
+ggplot(X) + 
+  aes(x = ageGroup) + 
+  geom_bar(color = "deeppink3", fill = "pink", alpha = 0.7) +
+  facet_grid( ~ gender)
+
+#I prefer this
+ggplot(X, aes(x = ageGroup, fill = gender)) +
+  geom_bar(position = "dodge", color = "black", alpha = 0.7) +
+  scale_fill_manual(values = c("female" = "deeppink", "male" = "deepskyblue")) +
+  labs(title = "Age Group Frequency by Gender", x = "Age Group", y = "Frequency")
+```
+
+Create the best-looking plot you can to examine the `vocab` variable by `age`. Does there appear to be an association?
+
+ANS: From the box plot it seems that as score increases, age decreases up to a certain point, and then increases again. That trend is also
+somewhat visible from the count plot, but the smooth plot gives us the additional information that the score tends to peak around
+middle-age.
+
+```{r}
+ggplot(X) +
+  aes(x = age, y = factor(vocab)) +
+  geom_boxplot(color = "deeppink3", fill = "pink") +
+  labs(title = "Vocabulary Distribution by Age",
+       x = "Age",
+       y = "Vocab")
+
+ggplot(X) +
+  aes(x = age, y = vocab) +
+  geom_count(color = "blue") +
+  geom_smooth(color = "deeppink", linewidth = 2) + 
+  labs(title = "Vocabulary Distribution by Age",
+       x = "Age",
+       y = "Vocab")
+```
+
+Add an estimate of $f(x)$ using the smoothing geometry to the previous plot. Does there appear to be an association now?
+
+A similar pattern is shown here to the box plot. Lower scores tend to be associated with younger age, but higher scorers tend to be middle aged, and the distribution is less left-skewed.
+
+```{r}
+ggplot(X) +
+  aes(x = age) +
+  facet_wrap(factor(vocab) ~ .) +
+  geom_density()
+```
+
+Using the plot from the previous question, create the best looking plot overloading with variable `gender`. Does there appear to be an interaction of `gender` and `age`?
+
+The most informative plot here seems to be the non-faceted smooth plot because it shows clearly that women tend to score higher starting
+from the mid-30s up to the high-80s, whereas younger men tend to do slightly better than younger women. The box plot shows that men with
+higher scores tend to be younger than women with higher scores. For lower scores, they tend to be the same age (but the women have a higher
+interquartile range).
+
+```{r}
+ggplot(X) +
+  aes(x = age, y = factor(vocab), fill = gender) +
+  geom_boxplot(position = position_dodge(0.8)) +
+  scale_fill_manual(values = c("female" = "pink", "male" = "skyblue")) +
+  labs(title = "Vocabulary Distribution by Age",
+       x = "Age",
+       y = "Vocab")
+
+ggplot(X) +
+  aes(x = age, y = vocab, col = gender) +
+  geom_smooth() 
+
+ggplot(X) +
+  aes(x = age, color = gender) +
+  facet_wrap(factor(vocab) ~ .) +
+  geom_density()
+```
+
+
+Using the plot from the previous question, create the best looking plot overloading with variable `nativeBorn`. Does there appear to be an interaction of `nativeBorn` and `age`?
+
+This is such an interesting plot. It seems that vocab score (not native born) increases linearly with age for men, but plateaus for women in
+their 60s. But for native born people, both men and women increase pretty linearly until the mid-to-late 30s, and they score much better
+than the non-natives. But then not only does the score begin to decline, but women peak higher than the men. As for the later ages, it's
+hard to make a conclusion because the confidence intervals overlap significantly.
+
+```{r}
+ggplot(X) +
+  aes(x = age, y = vocab, col = gender) +
+  geom_smooth() +
+  facet_wrap(~ nativeBorn)
+```
+
+Create two different plots and identify the best-looking plot you can to examine the `vocab` variable by `educGroup`. Does there appear to be an association?
+
+Yes, vocab score increases with education.
+
+```{r}
+ggplot(X) + 
+  aes(x = educGroup, y = vocab) + 
+  geom_boxplot()
+```
+
+Using the best-looking plot from the previous question, create the best looking overloading with variable `gender`. Does there appear to be an interaction of `gender` and `educGroup`?
+
+Yes, women generally have higher scores. But I don't prefer the boxplot for this situation because vocab only has 11 levels and we're
+comparing medians and interquartile ranges, which doesn't allow for subtle differences between the genders to arise. I was particularly
+interested in the 12 yrs and 13-15 yrs groups because I wanted to know the difference between "high school" and "some college," as there
+didn't seem to be a difference from the box plot. If that were true, then would that mean that people who failed to graduate college, or
+"only" did an associates, typically perform at the high school level. Realistically, what does an additional 2 years of college do to make a
+significant difference in vocab scores? I wanted to see if this were true, so I instead plotted a bar graph for the mean vocab score for
+each education group with an error bar, and faceted by gender. Now we can see that 2-3 more years of education actually does make a
+difference, which the boxplot doesn't show. I prefer the second plot.
+
+```{r}
+ggplot(X) + 
+  aes(x = educGroup, y = vocab, col = gender) + 
+  geom_boxplot() 
+
+ggplot(X) + 
+  aes(x = educGroup, y = vocab, fill = gender) + 
+  stat_summary(fun = "mean", geom = "bar", position = "dodge") +
+  #got this with the help of Gemini
+  stat_summary(fun.data = "mean_se", geom = "errorbar", position = position_dodge(width = 0.9), width = 0.2)
+```
+
+Using facets, examine the relationship between `vocab` and `ageGroup`. You can drop year level `(Other)`. Are we getting dumber?
+
+I don't know that we are. I almost don't want to look at the data for 50+ years because of the large variance seen earlier on - they exhibit
+larger changes over the years than the younger people. Visually, the 30-39 group seems to be trending downward, while the 18-29 group are very
+slightly trending upward. The 40-49 group is quite unstable, but might be trending downward as well. So I would unconfidently say that we are
+getting slightly dumber with time.
+
+```{r, fig.width = 10, fig.height = 6}
+ggplot(X) + 
+  aes(x = factor(year), y = vocab) +
+  stat_summary(fun = "mean", geom = "bar", position = "dodge",
+               width = 0.5, color = "deeppink3", fill = "pink") +
+  stat_summary(fun.data = "mean_se", geom = "errorbar", position = "dodge", width = 0.5, color = "blue") +
+  facet_wrap(~ ageGroup) +
+  theme(axis.text.x = element_text(angle = 45, vjust = 0.5, hjust = 1)) +
+  labs(x = "Year", y = "Vocab Scores")
+```
+
+
+# Data Wrangling / Munging / Carpentry
+
+Throughout this assignment you should use `dplyr` with `magrittr` piping. I'll be writing the data.table code for you after you're done so you can see it as it may be useful for your future.
+
+```{r}
+pacman::p_load(tidyverse, magrittr, data.table)
+```
+
+Load the `storms` dataset from the `dplyr` package and read about it using `?storms` and summarize its data via `skimr::skim`. 
+
+```{r}
+storms = dplyr::storms
+?storms
+skimr::skim(storms)
+tail(storms)
+```
+
+To make the modeling exercise easier, let's eliminate rows that have missingness in `tropicalstorm_force_diameter` or `hurricane_force_diameter`.
+
+```{r}
+pacman::p_load(tidyverse, data.table)
+
+#dplyr
+storms_tbl = as_tibble(storms)
+storms_tbl = storms_tbl %>%
+  filter(!is.na(tropicalstorm_force_diameter))
+skimr::skim(storms_tbl)
+
+#data.table
+storms_dt = data.table(storms)
+storms_dt = storms_dt[!is.na(tropicalstorm_force_diameter)]
+skimr::skim(storms_dt)
+```
+
+Which column(s) should be converted to type factor? Do the conversion:
+
+```{r}
+#dplyr
+storms_tbl = storms_tbl %>%
+  mutate(name = factor(name, ordered = FALSE)) %>%
+  mutate(category = factor(category, ordered = TRUE))
+
+#data.table
+storms_dt[, c("name", "category") := .(factor(name), factor(category, ordered = TRUE))]
+```
+
+Reorder the columns so name is first, status is second, category is third and the rest are the same.
+
+```{r}
+#dplyr
+storms_tbl = storms_tbl %>%
+  select(name, status, category, everything())
+
+#data.table
+setcolorder(storms_dt, c("name", "status", "category"))
+```
+
+Find a subset of the data of storms only in the 1970's.
+
+```{r}
+#dplyr
+storms_tbl_70s = storms_tbl %>%
+  filter(year >= 1970 & year < 1980)
+
+#data.table
+storms_dt_70s = storms_dt[year >= 1970 & year < 1980]
+
+storms_tbl_70s
+storms_dt_70s
+
+#It turns out we filtered out all the 70s data already from when we took out the NAs in tropicalstorm_force_diameter. Here's proof:
+unique(tibble(storms)$year)
+unique(storms_tbl_70s$year)
+```
+
+Find a subset of the data of storm observations only with category 4 and above and wind speed 100MPH and above.
+
+```{r}
+#dplyr
+storms_tbl = storms_tbl %>%
+  filter(category >= 4 & wind >= 100)
+
+#data.table
+storms_dt[category >= 4 & wind >= 100, ]
+```
+
+Create a new feature `wind_speed_per_unit_pressure`.
+
+```{r}
+#dplyr
+storms_tbl = storms_tbl %>%
+  mutate(wind_speed_per_unit_pressure = (wind / pressure))
+
+#data.table
+storms_dt[, wind_speed_per_unit_pressure := wind / pressure]
+```
+
+Create a new feature: `average_diameter` which averages the two diameter metrics. If one is missing, then use the value of the one that is present. If both are missing, leave missing.
+
+```{r}
+#dplyr
+storms_tbl = storms_tbl %>%
+  rowwise() %>%
+  mutate(
+    average_diameter = mean(
+      c(tropicalstorm_force_diameter, hurricane_force_diameter),
+      na.rm = TRUE
+    )
+  ) %>%
+  ungroup()
+storms_tbl %>% filter(is.na(hurricane_force_diameter))
+
+#data.table
+storms_dt[, average_diameter := mean(c(tropicalstorm_force_diameter, hurricane_force_diameter), na.rm = TRUE), by = .I]
+```
+
+
+For each storm, summarize the maximum wind speed. "Summarize" means create a new dataframe with only the summary metrics you care about.
+
+```{r}
+#dplyr
+max_wind_tbl = storms_tbl %>%
+  group_by(name) %>%
+  summarize(max_wind_speed = max(wind))
+
+#data.table
+max_wind_dt = storms_dt[, .(max_wind_speed = max(wind)), by = name][order(name)]
+```
+
+Order your dataset by maximum wind speed, but within the rows of storm show the observations in time order from early to late.
+
+```{r}
+#dplyr
+storms_tbl %>% 
+  group_by(name) %>%
+  mutate(storm_max_wind = max(wind)) %>%
+  ungroup() %>%
+  arrange(desc(storm_max_wind), name, year, month, day, hour)
+```
+
+Find the strongest storm by wind speed per year.
+
+```{r}
+#dplyr
+storms_tbl %>%
+  group_by(year) %>%
+  filter(wind == max(wind)) %>%
+  select(year, name, wind) %>%
+  distinct %>%
+  select(year, name)
+
+#data.table
+distinct(storms_dt[, max_wind_by_year := max(wind), by = year][wind == max_wind_by_year, .(year, name, wind)])[, .(year, name)]
+```
+
+For each named storm, find its maximum category, wind speed, pressure and diameters. Do not allow the max to be NA (unless all the measurements for that storm were NA).
+
+```{r}
+#dplyr
+#this function handles NAs
+safe_max = function(x) {
+  if (all(is.na(x))) {
+    return(NA) # Returns NA if the whole column is NA
+  } else {
+    return(max(x, na.rm = TRUE)) # Otherwise, finds the max normally
+  }
+}
+#now filtering
+storm_max_data = storms %>%
+  group_by(name, year) %>% # This combination makes it unique!
+  summarize(
+    max_category = safe_max(category),
+    max_wind = safe_max(wind),
+    max_pressure = safe_max(pressure),
+    max_ts_diameter = safe_max(tropicalstorm_force_diameter),
+    max_hu_diameter = safe_max(hurricane_force_diameter),
+    .groups = "drop"
+  )
+```
+
+
+For each year in the dataset, tally the number of storms. "Tally" is a fancy word for "count the number of". Plot the number of storms by year. Any pattern?
+
+```{r}
+data(storms)
+storms_tally = storms %>% 
+  group_by(year) %>% 
+  summarize(num_storms = n_distinct(name))
+
+ggplot(storms_tally) +
+  aes(x = year, y = num_storms) +
+  geom_point() +
+  geom_smooth(color = "deeppink3")
+
+#The number is generally increasing by year
+```
+
+For each year in the dataset, tally the storms by category.
+
+```{r}
+storms %>% 
+  group_by(year, category) %>%
+  summarize(n_storms = n_distinct(name))
+```
+
+For each year in the dataset, find the maximum wind speed per status level.
+
+```{r}
+storms %>% 
+  group_by(year, status) %>%
+  summarize(max_wind = max(wind))
+storms[storms$name == "Katrina",]
+```
+
+For each storm, summarize its average location in latitude / longitude coordinates.
+
+It turns out that some storm names are repeated (e.g. Katrina) so we separate by name and year. I didn't do this earlier because the filters got rid of duplicates. The only problem with this is if a storm spans two years (e.g. starts December, ends January). Native R can sort by dates, so we can make use of the lubridate package (part of tidyverse) to convert the data to actual dates. It also turns out that the National Hurricane Center reuses names every 6 years, so there shouldn't be other issues. 
+
+We're going to also need to identify storms by their name AND dates, to fix the issue of repeating names. Let's give the storms individual IDs.
+We'll use this in the next problem.
+
+```{r}
+?difftime
+
+storms_with_ids = storms %>%
+  mutate(timestamp = make_datetime(year, month, day, hour)) %>%
+  arrange(name, timestamp) %>%
+  select(name, timestamp, everything()) %>%
+  mutate(
+    #new column for number of days
+    time_gap = as.numeric(difftime(timestamp, lag(timestamp), units = "days")),
+    
+    #Gemini gave me the brilliant idea to flag rows as '1' if they are the start of a new storm (gap > 31 days, or the very first row) so that
+    #I could later assign storm IDs.
+    is_new_storm = if_else((is.na(time_gap) | abs(time_gap) > 31), 1, 0),
+    storm_id = cumsum(is_new_storm)
+  ) %>%
+  ungroup()
+
+#for later on:
+storms_with_ids = storms_with_ids %>%
+  group_by(storm_id) %>% # This creates the strict boundary!
+  mutate(
+    time_gap = as.numeric(difftime(timestamp, lag(timestamp), units = "hours"))
+  ) %>%
+  ungroup()
+
+#Now to actually answer this question
+storms_with_ids %>%
+  group_by(name, storm_id) %>%
+  summarize(avg_lat = mean(lat, na.rm = TRUE), avg_long = mean(long, na.rm = TRUE))
+```
+
+For each storm, summarize its duration in number of hours (to the nearest 6hr increment).
+
+This is where our previous implementation of `storms_with_ids` really shines.
+
+```{r}
+?difftime
+
+storm_duration = storms_with_ids %>%
+  group_by(name, storm_id) %>%
+  summarize(
+    start_time = min(timestamp),
+    end_time = max(timestamp),
+    actual_hours = (round(difftime(end_time, start_time, units = "hours") / 6) * 6)
+  ) %>%
+  ungroup()
+```
+
+For storm in a category, create a variable `storm_number` that enumerates the storms 1, 2, ... (in date order).
+
+```{r}
+#didn't realize we would be asked this...this isn't really used in another problem and I like my implementation from earlier:
+storms_with_ids = storms_with_ids %>%
+  select(-is_new_storm) #getting rid of the temporary flags
+```
+
+Convert year, month, day, hour into the variable `timestamp` using the `lubridate` package. Although the new package `clock` just came out, `lubridate` still seems to be standard. Next year I'll probably switch the class to be using `clock`.
+
+```{r}
+#already did above
+storms_with_ids
+```
+
+Using the `lubridate` package, create new variables `day_of_week` which is a factor with levels "Sunday", "Monday", ... "Saturday" and `week_of_year` which is integer 1, 2, ..., 52.
+
+```{r}
+?lubridate
+
+storms_with_ids = storms_with_ids %>%
+  mutate(
+    day_of_week = weekdays(timestamp),
+    week_of_year = week(timestamp)
+  )
+```
+
+For each storm, summarize the day it started in the following format "Friday, June 27, 1975".
+
+```{r}
+storms_with_ids %>%
+  group_by(name, storm_id) %>%
+  summarize(start_date = format(min(timestamp, na.rm = TRUE), "%A, %B %d, %Y"))
+```
+
+Create a new factor variable `decile_windspeed` by binning wind speed into 10 bins.
+
+```{r}
+storms_with_ids = storms_with_ids %>%
+  mutate(decile_windspeed = cut(wind, breaks = 10, include.lowest = TRUE))
+```
+
+Create a new data frame `serious_storms` which are category 3 and above hurricanes.
+
+```{r}
+serious_storms = storms_with_ids %>%
+  filter(category >= 3)
+```
+
+In `serious_storms`, merge the variables lat and long together into `lat_long` with values `lat / long` as a string.
+
+```{r}
+serious_storms = serious_storms %>%
+  mutate(lat_long = paste(lat, long, sep = " / "))
+```
+
+Let's return now to the original storms data frame. For each category, find the average wind speed, pressure and diameters (do not count the NA's in your averaging).
+
+```{r}
+storms %>%
+  group_by(category) %>%
+  summarize(avg_wind_speed = mean(wind, na.rm = TRUE), 
+            avg_pressure = mean(pressure, na.rm = TRUE),
+            avg_tsf_diameter = mean(tropicalstorm_force_diameter, na.rm = TRUE),
+            avg_hf_diameter = mean(hurricane_force_diameter, na.rm = TRUE)
+            )
+```
+
+For each named storm, find its maximum category, wind speed, pressure and diameters (do not allow the max to be NA) and the number of readings (i.e. observations).
+
+```{r}
+#have to use ID'd data because name repeats sometimes
+
+storms_with_ids %>%
+  group_by(name, storm_id) %>%
+  summarize(max_category = safe_max(category),
+            max_wind = safe_max(wind),
+            max_pressure = safe_max(pressure),
+            max_tsf_diameter = safe_max(tropicalstorm_force_diameter),
+            max_hf_diameter = safe_max(hurricane_force_diameter),
+            n_readings = n()
+            )
+```
+
+Calculate the distance from each storm observation to Miami in a new variable `distance_to_miami`. This is very challenging. You will need a function that computes distances from two sets of latitude / longitude coordinates. 
+
+Let's use the Haversine formula for this: https://en.wikipedia.org/wiki/Haversine_formula
+
+```{r}
+MIAMI_LAT_LONG_COORDS = c(25.7617, -80.1918)
+EARTH_RADIUS = 3959 #miles, I'm American
+DEG_TO_RAD = pi / 180
+
+haversine = function(lat1, long1, lat2, long2){
+  lat1 = lat1 * DEG_TO_RAD
+  long1 = long1 * DEG_TO_RAD
+  lat2 = lat2 * DEG_TO_RAD
+  long2 = long2 * DEG_TO_RAD
+  
+  lat_diff = lat2 - lat1
+  long_diff = long2 - long1
+  2 * EARTH_RADIUS * asin(sqrt((sin(lat_diff / 2))^2 + cos(lat1) * cos(lat2) * (sin(long_diff / 2))^2))
+}
+
+storms_with_ids = storms_with_ids %>%
+  mutate(distance_to_miami = haversine(lat, long, MIAMI_LAT_LONG_COORDS[1], MIAMI_LAT_LONG_COORDS[2]))
+```
+
+For each storm observation, use the function from the previous question to calculate the distance it moved since the previous observation.
+
+```{r}
+storms_with_ids = storms_with_ids %>%
+  group_by(storm_id) %>%
+  mutate(distance_moved = haversine(
+      lat1 = lag(lat),
+      long1 = lag(long),
+      lat2 = lat,
+      long2 = long
+    )
+  )
+```
+
+For each storm, find the total distance it moved over its observations and its total displacement. "Distance" is a scalar quantity that refers to "how much ground an object has covered" during its motion. "Displacement" is a vector quantity that refers to "how far out of place an object is"; it is the object's overall change in position.
+
+```{r}
+storms_with_ids %>%
+  group_by(storm_id) %>% #already in chronological order
+  summarize(total_distance_moved = sum(distance_moved, na.rm = TRUE), displacement = haversine(lat[1], long[1], lat[n()], long[n()])) %>%
+  ungroup()
+```
+
+For each storm observation, calculate the average speed the storm moved in location.
+
+```{r}
+#miles/hour
+storms_with_ids = storms_with_ids %>%
+  mutate(avg_speed = distance_moved / time_gap)
+```
+
+For each storm, calculate its average ground speed (how fast its eye is moving which is different from windspeed around the eye).
+
+```{r}
+storms_avg_ground_speed = storms_with_ids %>%
+  group_by(storm_id, name, year) %>% 
+  summarize(
+    avg_ground_speed = sum(distance_moved, na.rm = TRUE) / sum(abs(time_gap), na.rm = TRUE)
+  ) %>%
+ungroup()
+```
+
+Is there a relationship between average ground speed and maximum category attained? Use a dataframe summary (not a regression).
+
+It seems like a categories 4 and 5 are more associated with higher ground speeds, but the standard deviation makes this quite uncertain.
+
+```{r}
+combined_data = storms_avg_ground_speed %>%
+  left_join(storm_max_data, by = c("name", "year"))
+
+category_relationship = combined_data %>%
+  group_by(max_category) %>%
+  summarize(
+    number_of_storms = n(),
+    mean_speed = mean(avg_ground_speed, na.rm = TRUE),
+    median_speed = median(avg_ground_speed, na.rm = TRUE),
+    sd_speed = sd(avg_ground_speed, na.rm = TRUE)
+  ) %>%
+  arrange(max_category)
+
+print(category_relationship)
+```
+
+Now we want to transition to building real design matrices for prediction. This is more in tune with what happens in the real world. Large data dump and you convert it into $X$ and $y$ how you see fit.
+
+Suppose we wish to predict the following: given the first three readings of a storm, can you predict its maximum wind speed? Identify the `y` and identify which features you need $x_1, ... x_p$ and build that matrix with `dplyr` functions. This is not easy, but it is what it's all about. Feel free to "featurize" as creatively as you would like. You aren't going to overfit if you only build a few features relative to the total 198 storms.
+
+MY THOUGHT PROCESS: The response variable will be maximum wind speed. Firstly I want to "clean" the X matrix by getting rid of columns that
+were intermittently - but no longer - useful. 
+
+```{r}
+storms_data = storms_with_ids %>%
+  select(storm_id, everything(), -month, -day, -hour, -lat, -long, -time_gap, -day_of_week, -week_of_year, -distance_to_miami) %>%
+  mutate(category = replace_na(category, 0))
+```
+
+We now tack on the y vector:
+```{r}
+storms_data = storms_data %>%
+  left_join(storm_max_data %>% select(name, year, max_wind), 
+    by = c("name", "year"))
+```
+
+Now there's a new issue: NAs in the storm force diameter columns. The NOAA didn't start measuring them until 2004, so we will do separate
+predictions for 2004+ and the years before 2004. This will be interesting actually, since we will see whether these new features have
+any predictive power.
+
+I also did research on what features can contribute to max speed. Pressure *changes* make a huge difference in a storm's evolution. In
+particular, its starting pressure and the pressure differential tells us how much a storm is intensifying. We can also include a wind
+differential, which tells us how much wind speed changed over three readings (which also happens to be 2 times the average differential between
+all readings...)
+
+```{r}
+historical_storms = storms_data %>%
+  filter(year < 2004) %>%
+  group_by(storm_id) %>%
+  select(-tropicalstorm_force_diameter, -hurricane_force_diameter, -year) %>%
+  slice(1:3) %>%
+  summarize(
+    # Features (the X matrix)
+    start_wind = first(wind),
+    start_pressure = first(pressure),
+    pressure_delta = first(pressure) - nth(pressure, 3),
+    wind_delta = nth(wind, 3) - first(wind),
+    avg_ground_speed = mean(avg_speed, na.rm = TRUE),
+    
+    # Responses (the y vector)
+    max_wind = first(max_wind),
+    
+    .groups = "drop"
+  ) %>%
+  select(-storm_id)
+
+modern_storms = storms_data %>%
+  filter(year >= 2004) %>%
+  select(-year) %>%
+  drop_na(hurricane_force_diameter, tropicalstorm_force_diameter) %>% #dropping stray NAs
+  group_by(storm_id) %>%
+  slice(1:3)  %>%
+  summarize(
+    # Features (the X matrix)
+    start_wind = first(wind),
+    start_pressure = first(pressure),
+    pressure_delta = first(pressure) - nth(pressure, 3),
+    wind_delta = nth(wind, 3) - first(wind),
+    avg_ground_speed = mean(avg_speed, na.rm = TRUE),
+    avg_diameter = mean(tropicalstorm_force_diameter, na.rm = TRUE),
+    
+    # Responses (the y vector)
+    max_wind = first(max_wind),
+    
+    .groups = "drop"
+  ) %>%
+  select(-storm_id)
+```
+
+Fit your model. Validate it. 
+ 
+```{r}
+set.seed(1984)
+
+#80/20 split
+hist_idx = sample(1:nrow(historical_storms), 0.8 * nrow(historical_storms))
+hist_train = historical_storms[hist_idx, ]
+hist_test = historical_storms[-hist_idx, ]
+
+mod_idx = sample(1:nrow(modern_storms), 0.8 * nrow(modern_storms))
+mod_train = modern_storms[mod_idx, ]
+mod_test = modern_storms[-mod_idx, ]
+
+#fit models
+lm_hist = lm(max_wind ~ ., data = hist_train)
+lm_mod = lm(max_wind ~ ., data = mod_train)
+
+#predictions
+pred_hist_train = predict(lm_hist, newdata = hist_train)
+pred_hist_test = predict(lm_hist, newdata = hist_test)
+
+pred_mod_train = predict(lm_mod, newdata = mod_train)
+pred_mod_test = predict(lm_mod, newdata = mod_test)
+
+#historical, in-sample metrics
+rmse_hist_in = sqrt(mean((hist_train$max_wind - pred_hist_train)^2))
+
+r2_hist_in = 1 - sum((hist_train$max_wind - pred_hist_train)^2) /
+  sum((hist_train$max_wind - mean(hist_train$max_wind))^2)
+
+#historical, out-of-sample metrics
+rmse_hist_out = sqrt(mean((hist_test$max_wind - pred_hist_test)^2))
+
+r2_hist_out = 1 - sum((hist_test$max_wind - pred_hist_test)^2) /
+  sum((hist_test$max_wind - mean(hist_test$max_wind))^2)
+
+#modern, in-sample metrics
+rmse_mod_in = sqrt(mean((mod_train$max_wind - pred_mod_train)^2))
+
+r2_mod_in = 1 - sum((mod_train$max_wind - pred_mod_train)^2) /
+  sum((mod_train$max_wind - mean(mod_train$max_wind))^2)
+
+#modern, out-of-sample metrics
+rmse_mod_out = sqrt(mean((mod_test$max_wind - pred_mod_test)^2))
+
+r2_mod_out = 1 - sum((mod_test$max_wind - pred_mod_test)^2) /
+  sum((mod_test$max_wind - mean(mod_test$max_wind))^2)
+
+#RESULTS
+rmse_hist_in
+r2_hist_in
+
+rmse_hist_out
+r2_hist_out
+
+rmse_mod_in
+r2_mod_in
+
+rmse_mod_out
+r2_mod_out
+```
+
+Assess your level of success at this endeavor.
+
+Both historical and modern models resulted in low R^2 values ranging ~0.02-0.09, suggesting that early storm observations, in the way that we
+modeled, are not strong predictors for eventual peak wind speed. However, the similarity between in-sample and out-of-sample R^2 values
+indicates that we likely did not overfit. Perhaps a tree model would perform better, or we incurred massive ignorance error (very likely).
+
+
+# More data munging with table joins
+
+```{r}
+rm(list = ls())
+pacman::p_load(tidyverse, magrittr, data.table)
+```
+
+We will be using the `storms` dataset from the `dplyr` package. Filter this dataset on all storms that have no missing measurements for the two diameter variables, "tropicalstorm_force_diameter" and "hurricane_force_diameter". Zeroes count as missing as well.
+
+```{r}
+storms_tbl = tibble(storms)
+
+storms_tbl = storms_tbl %>%
+  filter(tropicalstorm_force_diameter > 0, hurricane_force_diameter > 0)
+```
+
+From this subset, create a data frame that only has storm name, observation period number for each storm (i.e., 1, 2, ..., T) and the "tropicalstorm_force_diameter" and "hurricane_force_diameter" metrics.
+
+```{r}
+#let's do IDs again, so we distinguish different storms
+
+storms_tbl = storms_tbl %>%
+  mutate(timestamp = make_datetime(year, month, day, hour)) %>%
+  arrange(name, timestamp) %>%
+  select(name, timestamp, everything()) %>%
+  mutate(
+    time_gap = as.numeric(difftime(timestamp, lag(timestamp), units = "days")),
+    is_new_storm = if_else((is.na(time_gap) | abs(time_gap) > 31), 1, 0),
+    storm_id = cumsum(is_new_storm)
+  ) %>%
+  select(storm_id, everything()) %>%
+  ungroup()
+  
+#now doing the question
+storms_tbl = storms_tbl %>%
+  group_by(storm_id) %>%
+  mutate(obs_num = row_number()) %>%
+  select(storm_id, name, obs_num, tropicalstorm_force_diameter, hurricane_force_diameter)
+```
+
+Create a data frame in long format with columns "diameter" for the measurement and "diameter_type" which will be categorical taking on the values "hu" or "ts".
+
+```{r}
+storms_long_tbl = pivot_longer(
+    data = storms_tbl,
+    cols = c(tropicalstorm_force_diameter, hurricane_force_diameter),
+    names_to = "diameter_type",
+    values_to = "diameter"
+  ) %>%
+  mutate(
+    diameter_type = ifelse(diameter_type == "hurricane_force_diameter", "hu", "ts")
+  )
+```
+
+Using this long-formatted data frame, use a line plot to illustrate both "tropicalstorm_force_diameter" and "hurricane_force_diameter" metrics by observation period for four random storms using a 2x2 faceting. The two diameters should appear in two different colors and there should be an appropriate legend.
+
+```{r}
+set.seed(1984)
+
+storm_names = unique(storms_long_tbl$name)
+the_four_idx = sample.int(n = length(storm_names), size = 4)
+the_four = storm_names[the_four_idx]
+
+storms_subset = storms_long_tbl %>%
+  filter(name %in% the_four)
+
+ggplot(data = storms_subset) +
+  aes(x = obs_num, y = diameter, color = diameter_type) +
+  geom_line() +
+  facet_wrap(~name, scales = "free") + #BIG WARNING: The x- and y- axes are no longer on the same scale
+  scale_color_discrete(
+    name = "Storm Metric",
+    labels = c("hu" = "Hurricane", "ts" = "Tropical Storm")
+  ) +
+  labs(x = "Observation Number", y = "Diameter")
+```
+
+
+#Data Munging: a realistic exercise
+
+This lab exercise may be the most important lab of the semester in terms of real-world experience and "putting it all together". We will be constructing a data frame which will then get passed on to the model-building. So this emulates the pre-steps necessary to get to the point where we assume we're at in this class.
+
+We will be joining three datasets in an effort to make a design matrix that predicts if a bill will be paid on time. Clean up and load up the three files. Then I'll rename a few features and then we can examine the data frames.
+
+Make sure you set the directory of RStudio to the directory where this file lives and make sure you download the bills_dataset folder from github (you can do this via `git pull` and then copying that directory over).
+
+```{r}
+#setwd(...)
+rm(list = ls())
+pacman::p_load(tidyverse, magrittr, data.table, R.utils)
+bills = fread("bills_dataset/bills.csv.bz2")
+payments = fread("bills_dataset/payments.csv.bz2")
+discounts = fread("bills_dataset/discounts.csv.bz2")
+setnames(bills, "amount", "tot_amount")
+setnames(payments, "amount", "paid_amount")
+skimr::skim(bills)
+skimr::skim(payments)
+skimr::skim(discounts)
+```
+
+The unit we care about is the bill. The y metric we care about will be "paid in full" which is 1 if the company paid their total amount (we will generate this y metric later).
+
+Since this is the response, we would like to construct the very best design matrix in order to predict y.
+
+First, join the three datasets in an intelligent way. You will need to examine the datasets beforehand.
+
+```{r}
+bills_and_payments = left_join(bills, payments, by = join_by(id == bill_id))
+bills_and_payments_and_discounts = left_join(bills_and_payments, discounts, by = join_by(discount_id == id))
+```
+
+Now create the binary response metric `paid_in_full` as the last column and create the beginnings of a design matrix `bills_data`. Ensure the unit / observation is bill i.e. each row should be ONE bill ONLY! 
+
+```{r}
+bills_and_payments_and_discounts = bills_and_payments_and_discounts %>%
+```
+
+How should you add features from transformations (called "featurization")? What data type(s) should they be? Make some features below if you think of any useful ones. Name the columns appropriately so another data scientist can easily understand what information is in your variables. Make sure missingness (if in a categorical variable) is treated as a legal level of that variable. Make sure the response variable is there too in the final data frame.
+
+```{r}
+#TO-DO
+```
