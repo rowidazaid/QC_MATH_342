@@ -887,18 +887,88 @@ Since this is the response, we would like to construct the very best design matr
 First, join the three datasets in an intelligent way. You will need to examine the datasets beforehand.
 
 ```{r}
-bills_and_payments = left_join(bills, payments, by = join_by(id == bill_id))
-bills_and_payments_and_discounts = left_join(bills_and_payments, discounts, by = join_by(discount_id == id))
+bills_and_discounts = merge(bills, discounts, by.x = "discount_id", by.y = "id", all.x = TRUE)
+
+combined_data = merge(bills_and_discounts, payments, by.x = "id", by.y = "bill_id", all.x = TRUE)
+
+combined_data$id.y = NULL
+combined_data$discount_id = NULL
 ```
 
 Now create the binary response metric `paid_in_full` as the last column and create the beginnings of a design matrix `bills_data`. Ensure the unit / observation is bill i.e. each row should be ONE bill ONLY! 
 
 ```{r}
-bills_and_payments_and_discounts = bills_and_payments_and_discounts %>%
+#I'll just combine in one place
+bills_data = combined_data %>%
+  group_by(id) %>%
+  summarise(
+    due_date = first(due_date),
+    tot_amount = first(tot_amount),
+    customer_id = first(customer_id),
+    num_days = first(num_days),
+    pct_off = first(pct_off),
+    days_until_discount = first(days_until_discount), 
+    paid_in_full = as.numeric(sum(paid_amount, na.rm = TRUE) >= first(tot_amount))
+)
 ```
 
 How should you add features from transformations (called "featurization")? What data type(s) should they be? Make some features below if you think of any useful ones. Name the columns appropriately so another data scientist can easily understand what information is in your variables. Make sure missingness (if in a categorical variable) is treated as a legal level of that variable. Make sure the response variable is there too in the final data frame.
 
 ```{r}
-#TO-DO
+# treat customer_id as a categorical feature, group rare customers as "other"
+bills_data_features = bills_data %>%
+  group_by(customer_id) %>%
+  mutate(n_bills = n()) %>%
+  ungroup() %>%
+  mutate(customer_id_featurized = ifelse(n_bills < 20, "other", as.character(customer_id)),
+         customer_id_featurized = factor(customer_id_featurized)) %>%
+  select(-n_bills)
+
+# convert due_date to a numeric date
+bills_data_features = bills_data_features %>%
+  mutate(due_date_num = as.numeric(as.Date(due_date) - as.Date("2000-01-01")))
+
+# turn these into numbers and fix NAs so the model doesn't crash
+bills_data_features = bills_data_features %>%
+  mutate(
+    num_days_feat = ifelse(is.na(num_days), 0, as.numeric(num_days)),
+    pct_off_feat = ifelse(is.na(pct_off), 0, as.numeric(pct_off)),
+    days_until_discount_feat = ifelse(is.na(days_until_discount), 0, as.numeric(days_until_discount))
+  )
+
+# keep only the final columns for the model
+final_data = bills_data_features %>%
+  select(
+    id,
+    due_date_num,
+    tot_amount,
+    num_days_feat,
+    pct_off_feat,
+    days_until_discount_feat,
+    paid_in_full
+  )
+
+
+#now 5-fold CV
+set.seed(1984)
+
+final_data = final_data[sample(nrow(final_data)), ]
+folds = cut(seq(1, nrow(final_data)), breaks = 5, labels = FALSE)
+oos_rmse_list = c()
+
+for (i in 1:5) {
+  test_idx = which(folds == i)
+  test_data = final_data[test_idx, ]
+  train_data = final_data[-test_idx, ]
+  
+  model = lm(paid_in_full ~ . * ., data = train_data %>% select(-id))
+  
+  preds = predict(model, newdata = test_data)
+  
+  rmse_value = sqrt(mean((test_data$paid_in_full - preds)^2))
+  oos_rmse_list = c(oos_rmse_list, rmse_value)
+}
+
+mean_oos_rmse = mean(oos_rmse_list)
+mean_oos_rmse
 ```
