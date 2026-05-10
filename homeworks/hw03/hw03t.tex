@@ -1,0 +1,1002 @@
+\documentclass[12pt]{article}
+
+\include{preamble}
+\setlength{\fboxrule}{1.5pt}
+\usepackage{graphicx,scalerel}
+\newcommand\sbullet[1][.5]{\mathbin{\ThisStyle{\vcenter{\hbox{%
+  \scalebox{#1}{$\SavedStyle\bullet$}}}}}%
+}
+
+\newtoggle{professormode}
+
+
+
+\title{MATH 342W / 642 / RM 742 Spring \the\year ~HW \#3}
+
+\author{Rowida Zaid} %STUDENTS: write your name here
+
+\iftoggle{professormode}{
+\date{Due pushed to github at 11:59PM on the date on the homepage\\ \vspace{0.5cm} \small (this document last updated \currenttime~on \today)}
+}
+
+\renewcommand{\abstractname}{Instructions and Philosophy}
+
+\begin{document}
+\maketitle
+
+\iftoggle{professormode}{
+\begin{abstract}
+The path to success in this class is to do many problems. Unlike other courses, exclusively doing reading(s) will not help. Coming to lecture is akin to watching workout videos; thinking about and solving problems on your own is the actual ``working out.''  Feel free to \qu{work out} with others; \textbf{I want you to work on this in groups.}
+
+Reading is still \textit{required}. You should be googling and reading about all the concepts introduced in class online. This is your responsibility to supplement in-class with your own readings.
+
+The problems below are color coded: \ingreen{green} problems are considered \textit{easy} and marked \qu{[easy]}; \inorange{yellow} problems are considered \textit{intermediate} and marked \qu{[harder]}, \inred{red} problems are considered \textit{difficult} and marked \qu{[difficult]} and \inpurple{purple} problems are extra credit. The \textit{easy} problems are intended to be ``giveaways'' if you went to class. Do as much as you can of the others; I expect you to at least attempt the \textit{difficult} problems. 
+
+This homework is worth 100 points but the point distribution will not be determined until after the due date. See syllabus for the policy on late homework.
+
+Up to 7 points are given as a bonus if the homework is typed using \LaTeX. Links to instaling \LaTeX~and program for compiling \LaTeX~is found on the syllabus. You are encouraged to use \url{overleaf.com}. If you are handing in homework this way, read the comments in the code; there are two lines to comment out and you should replace my name with yours and write your section. The easiest way to use overleaf is to copy the raw text from hwxx.tex and preamble.tex into two new overleaf tex files with the same name. If you are asked to make drawings, you can take a picture of your handwritten drawing and insert them as figures or leave space using the \qu{$\backslash$vspace} command and draw them in after printing or attach them stapled.
+
+The document is available with spaces for you to write your answers. If not using \LaTeX, print this document and write in your answers. I do not accept homeworks which are \textit{not} on this printout. Keep this first page printed for your records.
+
+\end{abstract}
+
+\thispagestyle{empty}
+\vspace{1cm}
+NAME: \line(1,0){380}
+\clearpage
+}
+
+\problem{These are questions about Silver's book, chapters 3-6.  For all parts in this question, answer using notation from class (i.e. $t ,f, g, h^*, \delta, \epsilon, e, t, z_1, \ldots, z_t, \mathbb{D}, \mathcal{H}, \mathcal{A}, \mathcal{X}, \mathcal{Y}, X, y, n, p, x_{\cdot 1}, \ldots, x_{\cdot p}$, $x_{1 \cdot}, \ldots, x_{n \cdot}$, etc.} % and also we now have $f_{pr}, h^*_{pr}, g_{pr}, p_{th}$, etc from probabilistic classification as well as different types of validation schemes)
+
+\begin{enumerate}
+
+\hardsubproblem{Chapter 4 is all about predicting weather. Broadly speaking, what is the problem with weather predictions? Make sure you use the framework and notation from class. This is not an easy question.}
+
+\begin{tcolorbox}
+    Complexity and chaos theory. Silver details Lewis Fry Richardson's attempt at predicting the weather by dividing Germany's map into a grid of 200-mile by 200-mile squares, and applying known meteorological formulas to predict the weather. That didn't work because of the resolution of the grid, but the problem with increasing the resolution is how quickly the computational demand grows, especially considering the existing complexity of Richardson's grid. There are four dimensions to stratify - three for the real world, and one for time. That is a 16-fold increase in resolution for doubling the resolution in each dimension. Obviously, we would like the resolution to account for every single atom, maybe even subatomic particle on Earth or the universe. But that is obviously not possible (and then Silver goes into a philosophical discussion about whether knowing the $z_1,\ldots, z_t$ and $t$ will even give you $y$ since the world might still operate randomly rather than deterministically, with quantum mechanics and all...but this is not a standalone philosophy and/or physics course)\\
+
+    And just to hone the time issue more: Silver points to non-stationarity and the Butterfly effect on page 118, where he says, ``the systems are \textit{dynamic,}" meaning that the behavior of the system at one point in time influences its behavior in the future." (Silver, p. 118). The other problem is ``non-linearity," where Silver says that weather (and other chaotic systems) ``abide by exponential rather than additive relationships." Silver \textit{does} literally talk about exponential functions, but I don't know if he really meant that the model incorporates exponential predictors. I think he was just getting at the \textit{sensitivity} of the model, which might not be purely derived from ``exponential variables" (we will see generalized regression models that literally transform raw variables using exponential transformations).\\
+
+    I think this chapter focused a lot on \href{https://en.wikipedia.org/wiki/Chaos_theory}{chaos theory}, which might be worth looking into in its own right.
+\end{tcolorbox}
+
+\easysubproblem{Why does the weatherman lie about the chance of rain? And where should you go if you want honest forecasts?}
+
+\begin{tcolorbox}
+    There were a few reasons listed, all of which were psychological. Firstly, Silver recommends the National Weather Service since their percentage rain forecasts generally reflect the percent of times that it actually rains. As for the others, they may, for example, inflate or deflate a 50\% chance of rain by 10\% so as to sound more or less certain (hedgehog mentality?) to their audience. Additionally, they will tend to overestimate the percentage chance of rain, because people remember a false negative than a false positive (giving me asymmetric cost vibes...)
+\end{tcolorbox}
+
+\hardsubproblem{Chapter 5 is all about predicting earthquakes. Broadly speaking, what is the problem with earthquake predictions? It is \textit{not} the same as the problem of predicting weather. Read page 162 a few times. Make sure you use the framework and notation from class.}
+
+\begin{tcolorbox}
+    A lack of theoretical understanding of earthquakes. We don't have access Earth's tectonic plates as we cannot drill several kilometers down the surface. So we don't really know how they work, unlike hurricanes. They're both very noisy phenomena, but at least for hurricanes we understand how they work even on a molecular level. It's just that it's quite literally a numbers problem; there are too many molecules at play (combined with chaos theory). 
+\end{tcolorbox}
+
+\easysubproblem{Silver has quite a whimsical explanation of overfitting on page 163 but it is really educational! What is the nonsense predictor in the model he describes?}
+
+\begin{tcolorbox}
+    Color. Our ``vector drug dealer" (to Bryan - this is a recurrent joke in our class, not sure if he's made it in the past) gave us color as a predictor, claiming that if a lock were black, the combination must be 44-14-19. If it's red, 27-12-31 and if it's blue, 10-3-32. Obviously a bogus predictor, and quite the humorous example of overfitting to noise.
+\end{tcolorbox}
+
+
+\easysubproblem{John von Neumann was credited with saying that \qu{with four parameters I can fit an elephant and with five I can make him wiggle his trunk}. What did he mean by that and what is the message to you, the budding data scientist? }
+
+\begin{tcolorbox}
+    The ``parameters" in this case are the $x_i$'s. Von Neumann is saying that if you have enough features (large enough $p$), you can fit any curve to match the shape of the data. We quite literally proved this for OLS. When $n\sim p$, we can completely overfit to the data.
+\end{tcolorbox}
+
+\hardsubproblem{Chapter 6 is all about predicting unemployment, an index of macroeconomic performance of a country. Broadly speaking, what is the problem with unemployment predictions? It is \textit{not} the same as the problem of predicting weather or earthquakes. Make sure you use the framework and notation from class.}
+
+\begin{tcolorbox}
+    Unemployment predictions seem to be the most susceptible to non-stationarity. Silver mentions that human decisions impact the rates, and many times you cannot predict them (so you'd need to predict a feature for another prediction...). Additionally, if you make a prediction that unemployment rates will rise, that will trigger a response from the public, and that may prevent the predicted spike. As a result of these factors, economists have to constantly update their $\mathbb{D}$ and retrain, which...I'm not sure they're willing to do.
+\end{tcolorbox}
+
+\extracreditsubproblem{Many times in this chapter Silver says something on the order of \qu{you need to have theories about how things function in order to make good predictions.} Do you agree? Discuss.}
+
+\begin{tcolorbox}
+    This is a hard question for me to answer because this is my first exposure to the prediction business. As much as I'd like to be a purist, almost ideologically verging on Laplace's demon mentioned in an earlier chapter, I don't think I 100\% agree with this.\\
+
+    Yes, if we had the theoretical underpinnings of a phenomenon, no doubt would we be able to predict better (we might have some $z_i$'s in our hands). But if we didn't? I think it's still possible. I don't exactly have the proof, but I can see a scenario where your $x_i$'s sufficiently proxy enough $z_j$'s with little noise to predict well. You might not understand the way it works (ahem, complexity theory), but if it works, it works. \\
+
+    But Silver's underlying warning highlights a fundamental problem, which is that theory acts as the vital logical filter for spurious correlations. How do you know your $x_i$'s actually yield predictive power, even if they seem to work in prediction? But also, our $x_i$ might sufficiently proxy a $z_i$ under our conditions, but what if that breaks under a new condition? I'm doing this homework quite late\footnote{I actually completed the math portion on time, but wanted to submit my homework when I actually read the book...I didn't have time to until now.}, so I went far enough to attend Prof.'s lectures on correlation vs. causation and directed acyclic graphs (DAGs) representing the relationships between the $x$'s and $z$'s (MATH 343). There are many complicated relationships between the proxies and causal drivers that might make your proxies seem good, when they're actually not. So I understand why one might say you need theories to make good predictions. But I don't know. I'm still suspicious.\\
+
+    This also reminds me of the ``black box" phenomenon in machine learning that I learned about recently. We don't exactly know how inputs are transformed to their outputs because of how complex our models are and their uninterpretability (which we touched on for the random forests topic), but does that mean it doesn't work? No, they do. We just can't interpret it.
+\end{tcolorbox}
+
+
+\end{enumerate}
+
+
+
+\problem{These are questions about multivariate linear model fitting using the least squares algorithm.}
+
+\begin{enumerate}
+
+\hardsubproblem{Derive $\partialop{\c}{\c^\top A \c}$ where $\c \in \reals^n$ and $A \in \reals^{n \times n}$ but \textit{not} symmetric. Get as far as you can.}
+
+\begin{tcolorbox}
+    First, we simplify $\c^{\top}A\c$ by initially computing $A\c$:
+
+\[
+    \begin{bmatrix}
+        a_{11} & a_{12} & \cdots & a_{1n}\\
+        a_{21} & a_{22} & \cdots & a_{2n}\\
+        \vdots & \vdots & \ddots & \vdots\\
+        a_{n1} & a_{n2} & \cdots & a_{nn}
+    \end{bmatrix}
+    \begin{bmatrix}
+        c_1\\
+        c_2\\
+        \vdots\\
+        c_n
+    \end{bmatrix}
+    =\begin{bmatrix}
+        c_1a_{11} + c_2a_{12} + \cdots + c_na_{1n}\\
+        c_1a_{21} + c_2a_{22} + \cdots + c_na_{2n}\\
+        \vdots\\
+        c_1a_{n1} + c_2a_{n2} + \cdots + c_na_{nn}
+    \end{bmatrix}
+\]
+And now multiplying $\c^{\top}$ by this vector:
+\[
+    \begin{bmatrix}
+        c_1 & c_2 & \cdots & c_n
+    \end{bmatrix}
+    \begin{bmatrix}
+        c_1a_{11} + c_2a_{12} + \cdots + c_na_{1n}\\
+        c_1a_{21} + c_2a_{22} + \cdots + c_na_{2n}\\
+        \vdots\\
+        c_1a_{n1} + c_2a_{n2} + \cdots + c_na_{nn}
+    \end{bmatrix}
+\]
+\vspace{-2ex}
+\begin{align*}
+    = \hspace{0.7cm}c_1^2a_{11} + c_1c_2a_{12} + &\cdots + c_1c_na_{1n}\\
+    +c_2c_1a_{21} + \hspace{0.15cm} c_2^2a_{22} \hspace{0.2cm} + &\cdots + c_2c_na_{2n}\\
+    +&\cdots\\
+    +c_nc_1a_{n1} + c_nc_2a_{n2} + &\cdots + \hspace{0.17cm}c_n^2a_{nn}
+\end{align*}
+Now we must take the partial derivative of this sum with respect to each $c_i$. Notice that for $\frac{\partial}{\partial c_{1}}$, the only non-zero terms are the ones in the first row or first column of the sum arrangement shown above. For $\frac{\partial}{\partial c_2}$, they are the ones in the second row or second column, etc. Thus,
+\begin{align*}
+    \frac{\partial}{\partial \c}\left[\c^{\top}A\c\right]=\begin{bmatrix}
+        2c_1a_{11}+c_2(a_{12}+a_{21})+c_3(a_{13}+a_{31})+\cdots + c_n(a_{1n}+a_{n1})\\
+        c_1(a_{12}+a_{21}) + 2c_2a_{22} + c_3(a_{23}+a_{32}) + \cdots + c_n(a_{2n}+a_{n2})\\
+        c_1(a_{13}+a_{31}) + c_2(a_{23}+a_{32}) + 2c_3(a_{33}) + \cdots + c_n(a_{3n}+a_{n3})\\
+        \vdots\\
+        c_1(a_{1n}+a_{n1}) + c_2(a_{2n}+a_{n2}) + c_3(a_{3n}+a_{n3}) + \cdots + 2c_n(a_{nn})
+    \end{bmatrix}
+\end{align*}
+This vector can be broken into the sum
+
+\begin{align*}
+    \begin{bmatrix}
+        \bm{a}_{1\sbullet}\c +\bm{a}_{\sbullet 1}^{\top}\c\\
+        \bm{a}_{2\sbullet}\c +\bm{a}_{\sbullet 1}^{\top}\c\\
+        \bm{a}_{3\sbullet}\c +\bm{a}_{\sbullet 1}^{\top}\c\\
+        \vdots\\
+        \bm{a}_{n\sbullet}\c +\bm{a}_{\sbullet 1}^{\top}\c
+    \end{bmatrix}=A\c+A^{\top}\c=\boxed{(A+A^{\top})\c}
+\end{align*}
+Notice that if $A$ is symmetric, then $A=A^{\top}$, yielding a vector derivative of $A\c+A\c=2A\c$, the result we derived in class.
+\end{tcolorbox}
+
+\easysubproblem{Given matrix $X \in \reals^{n \times (p+1)}$, full rank and first column consisting of the $\onevec_n$ vector, rederive the least squares solution $\bvec$ (the vector of coefficients in the linear model shipped in the prediction function $g$). No need to rederive the facts about vector derivatives.}\spc{10}
+
+\begin{tcolorbox}[bottomrule = 0pt, sharp corners = south]
+    Recall the method for deriving the least squares solution $\bvec$ for the univariate case:
+    $$\bvec=\text{argmin}(SSE)=\text{argmin}\left(\sum_{i=1}^n(y_i-\hat{y})^2\right)$$
+    The minimum was found by taking the partial derivative of the $SSE$ with respect to $w_0$ and again with respect to $w_1$, setting them both to zero, and solving for $w_0$ and $w_1$. We will do the analogous derivation for the multivariate case.\\
+
+    Let
+    $$X=\begin{bmatrix}
+        \vert & \vert & \vert & & \vert\\
+        \onevec_n & \x_{\sbullet 1} & \x_{\sbullet 2} & \cdots & \x_{\sbullet p}\\
+        \vert & \vert & \vert & & \vert
+    \end{bmatrix}$$
+    with $X\in\mathbb{R}^{n\times(p+1)}$. As was \textit{implicitly} used in the univariate case (which we will see in the next problem), each $x_{i\sbullet}$ vector has a 1 prepended on the front so that the $\bvec$ vector can include the bias term $b_0$. Calculations will thus proceed simpler.
+\end{tcolorbox}
+    \vspace{-2ex}
+\begin{tcolorbox}[sharp corners, toprule = 0pt, bottomrule = 0pt, colback = magenta!10, title = {\centering Interlude regarding the visualization of $e$, revealing the structure of $X$}, colframe = magenta!20!black, breakable]
+        In class we imagined the error term $e_i$ as the vertical distance between $y_i$ and $\hat{y}_i$, which is not erroneous. We minimized the sum of the squared error terms, $\sum_{i=1}^ne^2$, to derive the least squares solution $\bvec=[b_0~b_1]^{\top}$. However, when we start working in the multivariate world, it might help to start vectorizing the labels $y_i$ as $\y=[y_1~y_2~\cdots~y_n]^{\top}$. This vector lives in $\mathbb{R}^n$, where each dimension represents a specific label $y_i$.\\
+
+        Now the minimization problem becomes this: given that $\hat{y}_i=w_0+w_1x_i=[1~x_1]\cdot[w_0~w_1]^{\top}$, or in vector terms, $\hat{\y}=X\w$ where $X\in\mathbb{R}^{n\times2}$ and $\w=[w_0~w_1]^{\top}$ (we can already see $p=1$ being a special case of multivariate OLS), what's the minimal distance between $\y$ and $\hat{\y}$? In other words, we are actually trying to get the $\y$ and $\hat{\y}$ vectors as \textit{close} as possible while ensuring the $\hat{\y}$ satisfies $X\w$ for some $\w$. Geometrically, the constraint for $\hat{\y}$ is that it must be in the \textit{span} of the columns of $X$, i.e. $\hat{\y}\in\text{colsp}[X]$. Let us visualize this for $n=2$.
+
+        \begin{center}
+        \begin{tikzpicture}
+    \begin{axis}[
+        scale = 2.5,
+        view={55}{30}, 
+        axis equal,
+        xlabel={$y_1$},
+        ylabel={$y_2$},
+        zlabel={$y_3$},
+        grid=major,
+        axis lines=center,
+        xmin=-1, xmax=2.5,
+        ymin=-1, ymax=2.5,
+        zmin=-1, zmax=3.5,
+        ticklabel style={font=\small},
+    ]
+    
+        \addplot3[
+            surf,
+            opacity=0.5,
+            colormap/cool,
+            domain=-1:3,
+            y domain=-1:2,
+            samples=15,
+            faceted color=black!60
+        ] {x - 0.5*y};
+
+        \draw[-stealth, line width=1.5pt, blue!200] 
+            (0,0,0) -- (1.352941176 * 1.5, 1.352941176, 1.352941176) 
+            node[below, font=\bfseries] {$\hat{\mathbf{y}}$};
+
+        \draw[-stealth, line width=1.5pt, purple] 
+            (0,0,0) -- (1.5, 1, 2.5) 
+            node[above right, font=\bfseries] {$\y$};
+
+        \draw[->, dashed, line width=1.5pt, red] 
+            (2.029411764, 1.352941176, 1.352941176) -- (1.5, 1, 2.5) 
+            node[midway, right, font=\bfseries] {$\e$};
+    
+        \filldraw[black] (0,0,0) circle (2pt);
+        \node at (1.8,2,0) {$\text{colsp}[X]$};
+
+        \end{axis}
+        \end{tikzpicture}
+        \end{center}
+
+        It should be clear from this image that the closest $\hat{\y}$ can get to $\y$ is when the line connecting the vector tips is orthogonal to $\hat{\y}$. That is, $\hat{\y}=\text{proj}_{\text{colsp}[X]}[\y]$. In fact, that means $X\bvec$ somehow encodes the projection of $\y$ onto the column space of $X$.
+        We will see what that looks like in a short bit. If we think in terms of the error vector $\e$, we have $\e=\y-\hat{\y}$. We want to minimize the \textit{magnitude} of $\e$, i.e. $||\e||=\sqrt{\e^{\top}\e}$. For ease of calculation, we will try minimizing $||\e||^2=\e^{\top}\e$ (which is the same problem due to the monotonicity of the square root and linear functions for $\e^{\top}\e\ge0$, which we have)...but that is precisely $SSE$!
+    \end{tcolorbox}
+    \vspace{-2ex}
+\begin{tcolorbox}[toprule = 0pt, sharp corners = north]
+    We would like to minimize $SSE$ for the multivariate OLS model:
+    \begin{align*}
+        SSE=\e^{\top}\e &=(\y-\hat{\y})^{\top}(\y-\hat{\y})\\
+        &=(\y-X\w)^{\top}(\y-X\w)\\
+        &=(\y^{\top}-\w^{\top}X^{\top})(\y-X\w)\\
+        &=\y^{\top}\y-\y^{\top}X\w-\w^{\top}X^{\top}\y+\w^{\top}X^{\top}X\w
+    \end{align*}
+    Because $\w^{\top}X^{\top}\y$ is a scalar, $\w^{\top}X^{\top}\y=(\w^{\top}X^{\top}\y)^\top=\y^{\top}X\w$, yielding an $SSE$ of
+    $$\y^{\top}\y-2(X^{\top}\y)^{\top}\w+\w^{\top}X^{\top}X\w.$$
+    Now taking its derivative with respect to $\w$:
+    \begin{align*}
+        \frac{\partial(SSE)}{\partial\w}&=\frac{\partial}{\partial\w}\left[\y^{\top}\y-2(X^{\top}\y)^{\top}\w+\w^{\top}X^{\top}X\w\right]\\
+        &=\frac{\partial}{\partial\w}\y^{\top}\y-2\frac{\partial}{\partial\w}\left[(X^{\top}\y)^{\top}\w\right]+\frac{\partial}{\partial\w}\left[\w^{\top}X^{\top}X\w\right]\\
+        &=-2X^{\top}\y+\left(X^{\top}X+(X^{\top}X)^{\top}\right)\w\\
+        &=-2X^{\top}\y+2X^{\top}X\w
+    \end{align*}
+    Notice how $X^{\top}X$ is symmetric; that explains the structure of the last term, based on the previous problem. Now we set this derivative equal to the $\zerovec_{p+1}$ vector and solve for what is now $\bvec$:
+    \begin{align*}
+        -2X^{\top}\y+2X^{\top}X\bvec&=\zerovec_{p+1}\\
+        2X^{\top}X\bvec&=2X^{\top}\y\\
+        X^{\top}X\bvec&=X^{\top}\y\\
+        (X^{\top}X)^{-1}(X^{\top}X)\bvec&=(X^{\top}X)^{-1}X^{\top}\y\\
+        \bvec&=(X^{\top}X)^{-1}X^{\top}\y
+    \end{align*}
+    This follows the assumption that $X^{\top}X$ is invertible, which was not given. However, we \textit{are} given that $X$ is full rank (invertible), and we will prove in 2(e) that $\text{rank}[X]=\text{rank}[X^{\top}X]$.
+
+    Now we have our projection matrix, which we intuited from the interlude above:
+    $$\hat{y}=X\bvec=\underbrace{X(X^{\top}X)^{-1}X^{\top}}_{H}\y$$
+    This $H$ matrix is indeed the projection matrix. We will need to explore and prove this more formally in problem 3.
+\end{tcolorbox}
+
+\intermediatesubproblem{Consider the case where $p = 1$. Show that the solution for $\bvec$ you just derived in (b) is the same solution that we proved for simple regression. That is, the first element of $\bvec$ is the same as $b_0 = \ybar - r \frac{s_y}{s_x}\xbar$ and the second element of $\bvec$ is $b_1 = r \frac{s_y}{s_x}$.}
+
+\begin{tcolorbox}
+    This is the case where $\text{colsp}[X]$ is two dimensions, whose basis vectors are $\onevec_n$ and $\x_{\sbullet 1}$. That is, $X\in\mathbb{R}^{n\times2}$.\\
+
+    First, we calculate $X^{\top}X$:
+    $$X^{\top}X=
+    \begin{bmatrix}
+        \text{\textbf{---} }\onevec_n^{\top}\text{ \textbf{---}}\\
+        \text{\textbf{--- }}\x_{\sbullet 1}^{\top}\text{ \textbf{---}}
+    \end{bmatrix}
+    \begin{bmatrix}
+        \vert & \vert\\
+        \onevec_{n} & \x_{\sbullet 1}\\
+        \vert & \vert
+    \end{bmatrix} 
+    = 
+    \begin{bmatrix}
+        \onevec_n^{\top}\onevec_n & \onevec_n^{\top} \x_{\sbullet 1}\\[2pt]
+        \x_{\sbullet 1}^{\top}\onevec_n & \x_{\sbullet 1}^{\top} \x_{\sbullet 1}
+    \end{bmatrix}
+    =
+    \begin{bmatrix}
+        n & \onevec_n^{\top} \x_{\sbullet 1}\\[2pt]
+        \x_{\sbullet 1}^{\top}\onevec_n & \x_{\sbullet 1}^{\top} \x_{\sbullet 1}
+    \end{bmatrix}$$
+    Now we must take its inverse. For a $2\times2$ invertible matrix, the formula for its inverse is
+    $$\begin{pmatrix}
+        a & b\\
+        c & d
+    \end{pmatrix}
+    = \frac{1}{ad-bc}
+    \begin{pmatrix}
+        d & -b\\
+        -c & a
+    \end{pmatrix}$$
+    First confirming that the determinant is nonzero (matrix is invertible):
+    $$ad-bc=n(\x_{\sbullet 1}^{\top} \x_{\sbullet 1}) - (\onevec_n^{\top} \x_{\sbullet 1})(\x_{\sbullet 1}^{\top}\onevec_n) = n(\x_{\sbullet 1}^{\top} \x_{\sbullet 1})-(\onevec_n^{\top} \x_{\sbullet 1})^2$$
+    Notice: if $\x_{\sbullet 1}=c\onevec_n$ for some $c\in\mathbb{R}$, then the determinant becomes
+    $$n(c\onevec_n^{\top} \cdot c\onevec_n)-(\onevec_n^{\top}\cdot c \onevec_n)^2=n(c^2n)-(cn)^2=c^2n^2-c^2n^2=0$$
+    Hence the $X^{\top}X$ matrix for the $\x_{\sbullet1}=c\onevec_n$ case is not invertible. In this case, $X$ itself is not invertible because the $\onevec_n$ and $\x_{\sbullet 1}$ vectors are linearly dependent. We must assume $X$ to be full rank (the next question addresses rank deficiency). Now we find $(X^{\top}X)^{-1}$:
+    $$(X^{\top}X)^{-1}=\frac{1}{n(\x_{\sbullet 1}^{\top} \x_{\sbullet 1})-(\onevec_n^{\top} \x_{\sbullet 1})^2}\begin{bmatrix}
+        \x_{\sbullet 1}^{\top}\x_{\sbullet 1} & -\onevec_n^{\top}\x_{\sbullet1}\\
+        -\onevec_n^{\top}\x_{\sbullet1} & n
+    \end{bmatrix}$$
+    Next we find $X^{\top}\y$:
+    $$X^{\top}\y=\begin{bmatrix}
+        \text{\textbf{---} }\onevec_n^{\top}\text{ \textbf{---}}\\
+        \text{\textbf{--- }}\x_{\sbullet 1}^{\top}\text{ \textbf{---}}
+    \end{bmatrix}\y=\begin{bmatrix}
+        \onevec_n^{\top}\y\\[2pt]
+        \x_{\sbullet 1}^{\top}\y
+    \end{bmatrix}$$
+    Lastly, multiplying the two previous results:
+    \begin{align*}
+        (X^{\top}X)^{-1}X^{\top}\y&=\frac{1}{n(\x_{\sbullet 1}^{\top} \x_{\sbullet 1})-(\onevec_n^{\top} \x_{\sbullet 1})^2}\begin{bmatrix}
+        \x_{\sbullet 1}^{\top}\x_{\sbullet 1} & -\onevec_n^{\top}\x_{\sbullet1}\\
+        -\onevec_n^{\top}\x_{\sbullet1} & n
+    \end{bmatrix}\begin{bmatrix}
+        \onevec_n^{\top}\y\\[2pt]
+        \x_{\sbullet 1}^{\top}\y
+    \end{bmatrix}\\
+    &=\frac{1}{n(\x_{\sbullet 1}^{\top} \x_{\sbullet 1})-(\onevec_n^{\top} \x_{\sbullet 1})^2}\begin{bmatrix}
+    \x_{\sbullet1}^{\top}\x_{\sbullet 1}\onevec_n^{\top}\y-\onevec_n^{\top}\x_{\sbullet1}\x_{\sbullet1}^{\top}\y\\[2pt]
+    -\onevec_n^{\top}\x_{\sbullet1}\onevec_n^{\top}\y+n\x_{\sbullet1}^{\top}\y
+    \end{bmatrix}
+    \end{align*}
+    To bring this vector into the canonical univariate notation, let us drop the $\sbullet1$ notation, since there is only one feature and we only care about the rows.
+
+    $$\frac{1}{n(\x^{\top} \x)-(\onevec_n^{\top} \x)^2}
+    \begin{bmatrix}
+    \x^{\top}\x\onevec_n^{\top}\y-\onevec_n^{\top}\x\x^{\top}\y\\[2pt]
+    -\onevec_n^{\top}\x\onevec_n^{\top}\y+n\x^{\top}\y
+    \end{bmatrix}$$
+    And let us also summarize this vector in sum notation.
+
+    \begin{align*}
+    &=\frac{1}{n\sum_{i=1}^nx_i^2-\left(\sum_{i=1}^nx_i\right)^2}\begin{bmatrix}
+        \sum_{i=1}^nx_i^2\sum_{i=1}^ny_i-\sum_{i=1}^nx_i\sum_{i=1}^nx_iy_i\\
+        -\left(\sum_{i=1}^nx_i\right)\left(\sum_{i=1}^ny_i\right)+n\sum_{i=1}^nx_iy_i
+    \end{bmatrix}\\
+    &=\frac{1}{n\sum_{i=1}^nx_i^2-(n\Bar{x})^2}\begin{bmatrix}
+        n\Bar{y}\sum_{i=1}^nx_i^2-n\Bar{x}\sum_{i=1}^nx_iy_i\\
+        n\sum_{i=1}^nx_iy_i-n\Bar{x}n\Bar{y}
+    \end{bmatrix}\\
+    &=\frac{1}{\sum_{i=1}^nx_i^2-n\Bar{x}^2}\begin{bmatrix}
+        \Bar{y}\sum_{i=1}^nx_i^2-\Bar{x}\sum_{i=1}^nx_iy_i\\
+        \sum_{i=1}^nx_iy_i-n\Bar{x}\Bar{y}
+    \end{bmatrix}\\
+    &=\frac{1}{\sum_{i=1}^nx_i^2-n\Bar{x}^2}\begin{bmatrix}
+        \Bar{y}\sum_{i=1}^nx_i^2{\color{red}-n\Bar{x}^2\Bar{y}}-\Bar{x}\sum_{i=1}^nx_iy_i{\color{red}+n\Bar{x}^2\Bar{y}}\\
+        \sum_{i=1}^nx_iy_i-n\Bar{x}\Bar{y}
+    \end{bmatrix}
+    \end{align*}
+    We have our $b_0$ and $b_1$ terms now, in sum notation. Let us simplify to see this more clearly (and to see why the red term was added and subtracted):
+
+    \begin{align*}
+        b_1&=\frac{\sum_{i=1}^nx_iy_i-n\Bar{x}\Bar{y}}{\sum_{i=1}^nx_i^2-n\Bar{x}^2}=r\frac{S_y}{S_x}
+    \end{align*}
+    \begin{align*}
+        b_0&=\frac{\Bar{y}\sum_{i=1}^nx_i^2-n\Bar{x}^2\Bar{y}-\Bar{x}\sum_{i=1}^nx_iy_i+n\Bar{x}^2\Bar{y}}{\sum_{i=1}^nx_i^2-n\Bar{x}^2}\\[4pt]
+        &=\Bar{y}\cancel{\frac{\sum_{i=1}^nx_i^2-n\Bar{x}^2}{\sum_{i=1}^nx_i^2-n\Bar{x}^2}}-\Bar{x}\frac{\sum_{i=1}^nx_iy_i+n\Bar{x}\Bar{y}}{\sum_{i=1}^nx_i^2-n\Bar{x}^2}\\
+        &=\Bar{y}-\Bar{x}b_1
+    \end{align*}
+    Therefore,
+    \begin{empheq}[box=\fbox]{align*}
+        b_0&=\Bar{y}-r\frac{S_y}{S_x}\Bar{x}\\
+        b_1 &=r\frac{S_y}{S_x}
+    \end{empheq}
+\end{tcolorbox}
+
+\easysubproblem{If $X$ is rank deficient, how can you solve for $\bvec$? Explain in English.} \spc{2}
+
+\begin{tcolorbox}
+    This only really happens when $p+1>n$ (there are more features ($+1$) than observations), or if there is collinearity present. The first can be fixed by collecting more data (increasing $n$). The second is an issue of redundancy; the linearly dependent features must be \textit{statistically} dependent on each other in some way, so one of them can be removed. \\
+
+    If this question intended on a numerical solution for the \textit{original} data, then perhaps a small $\varepsilon$ can be added to the diagonal entries to make the column vectors linearly independent (reminds me of Cantor's diagonalization argument). This is called \href{https://en.wikipedia.org/wiki/Ridge_regression}{\textit{ridge regression} or \textit{Tikhonov regularization}}.
+\end{tcolorbox}
+
+\hardsubproblem{Prove $\rank{X} =\rank{X^\top X}$.}\spc{9}
+
+\begin{tcolorbox}
+    Suppose $X\in\mathbb{R}^{m\times n}$, implying $X^{\top}X\in\mathbb{R}^{n\times n}$. Both matrices share the number of columns. We would like to show that these matrices share the same null space, and invoke the rank-nullity theorem to show that they have the same rank.\\
+
+    To show $\text{Null}(X)=\text{Null}(X^{\top}X)$, we must show that $\text{Null}(X)\subseteq\text{Null}(X^{\top}X)$ and $\text{Null}(X)\supseteq\text{Null}(X^{\top}X)$.\\
+
+    $(\Longrightarrow)$ Let $\bm{y}\in\text{Null}(X)\subseteq\mathbb{R}^n$, which means $X\bm{y}=\bm{0}_m$. Multiplying $X^{\top}$ by both sides of the equation yields 
+    \begin{align*}
+        X^{\top}X\bm{y} &= X^{\top}\bm{0}_m\\
+        (X^{\top}X)\bm{y} &=\bm{0}_n
+    \end{align*}
+    
+    Thus, $\bm{y}\in\text{Null}(X^{\top}X)$ and $\text{Null}(X)\subseteq\text{Null}(X^{\top}X)$.\\
+
+    ($\Longleftarrow$) Let $\bm{y}\in \text{Null}(X^{\top}X)\subseteq\mathbb{R}^n$. Then $(X^{\top}X)\bm{y}=\bm{0}_n$. Multiplying $\bm{y}^{\top}$ by both sides yields
+
+    \begin{align*}
+        \bm{y}^{\top}(X^{\top}X)\bm{y} &= \bm{y}^{\top}\bm{0}_n\\
+        (\bm{y}^{\top}X^{\top})(X\bm{y}) &=0\\
+        (X\bm{y})^{\top}(X\bm{y}) &= 0
+    \end{align*}
+
+    This operation is the dot product of the $m$-dimensional vector $X\bm{y}$. The only way a dot product can be zero is if the vector itself is the zero vector. Therefore,
+    $$X\bm{y}=\bm{0}_m$$
+    implying that $\bm{y}\in\text{Null}(X)$. That is, $\text{Null}(X^{\top}X)\subseteq\text{X}$.\\
+
+    Since $\text{Null}(X)$ and $\text{Null}(X^{\top}X)$ are subsets of each other, they are equal.\\
+
+    Recall the rank-nullity theorem, which states that for a matrix $X\in\mathbb{R}^{m\times n}$,
+    \begin{align}
+        \rank{X}+\text{Null}(X)=n
+    \end{align}
+
+    Since $X^{\top}X\in\mathbb{R}^{n\times n}$ and $\text{Null}(X)=\text{Null}(X^{\top}X)$,
+    \begin{align}
+        \rank{X^{\top}X}+\text{Null}(X^{\top}X) &= n\\
+        \rank{X^{\top}X}+\text{Null}(X) &= n
+    \end{align}
+    Combining equations (1) and (3),
+    \begin{gather*}
+        \rank{X} + \cancel{\text{Null}(X)} = \rank{X^{\top}X} + \cancel{\text{Null}(X)}\\
+        \boxed{\rank{X} = \rank{X^{\top}X}}
+    \end{gather*}
+\end{tcolorbox}
+
+\hardsubproblem{Given matrix $X \in \reals^{n \times (p+1)}$, full rank and first column consisting of the $\onevec_n$ vector, now consider cost multiples (\qu{weights}) $c_1, c_2, \ldots, c_n$ for each mistake $e_i$. As an example, previously the mistake for the 17th observation was $e_{17} := y_{17} - \hat{y}_{17}$ but now it would be $e_{17} := c_{17} (y_{17} - \hat{y}_{17})$.  Derive the weighted least squares solution $\bvec$. No need to rederive the facts about vector derivatives. Hints: (1) show that SSE is a quadratic form with the matrix $C$ in the middle (2) Split this matrix up into two pieces i.e. $C = C^{\half} C^{\half}$, distribute and then foil (3) note that a scalar value equals its own transpose and (4) use the vector derivative formulas.}\spc{10}
+
+\begin{tcolorbox}[colback = red!15]
+    I saw this problem commented out and decided to try it (for myself).\\
+    
+    \textit{Note}: I believe that the question intended to minimize $(C\bm{e})^{\top}\bm{e} = c_1e_1^2+c_2e_2^2+\cdots+c_ne_n^2$, based on the suggestion to use $C^{1/2}$. In my solution, I minimized $(C\bm{e})^{\top}(C\bm{e})=c_1^2e_1^2+c_2^2e_2^2+\cdots+c_n^2e_n^2$ instead. This amounts to the same problem. The only difference is in the definition of the weights, and by extension, $C$. If the matrix I used was $C$ and the matrix intended by Dr. Kapelner is $M$, they are related by $C^{\top}C=M$. That is, $c_i^2=m_i$. But the solution is structurally the same.\\
+
+    \textbf{\textit{Solution}}.\\
+    
+    Let $\bm{c}$ be the cost multiples vector containing $c_1,c_2,\ldots, c_n$. Additionally, let $C=\text{diag}(\bm{c})$. Our new error residuals would then be
+    $$C\bm{e}=\begin{bmatrix}
+        c_1 & 0 & 0 & \cdots & 0\\
+        0 & c_2 & 0 & \cdots & 0\\
+        0 & 0 & c_3 & \cdots & 0\\
+        \vdots & \vdots & \vdots & \ddots & \vdots\\
+        0 & 0 & 0 & \cdots &c_n
+    \end{bmatrix}\begin{bmatrix}
+        e_1\\
+        e_2\\
+        \vdots\\
+        e_n
+    \end{bmatrix} = \begin{bmatrix}
+        c_1e_1\\
+        c_2e_2\\
+        \vdots\\
+        c_ne_n
+    \end{bmatrix}$$
+    We now want to minimize SSE with this adjusted residual definition. That is, we need to minimize
+    $$cSSE = (C\bm{e})^{\top}(C\bm{e})$$
+    By our definition, $\bm{e}=\bm{y}-\hat{\bm{y}}$ and $\hat{\bm{y}}=X\bm{w}$, so we yield
+    \begin{align*}
+        cSSE &= (C\bm{e})^{\top}(C\bm{e})\\
+        &=(C(\bm{y} - \hat{\bm{y}}))^{\top}(C(\bm{y} - \hat{\bm{y}}))\\
+        &=((\bm{y}-\hat{\bm{y}})^{\top}C^{\top})(C(\bm{y}-\hat{\bm{y}}))\\
+        &=((\bm{y^{\top}}-\hat{\bm{y}}^{\top})C^{\top})(C(\bm{y}-\hat{\bm{y}}))\\
+        &=(\bm{y}^{\top}C^{\top}-\hat{\bm{y}}^{\top}C^{\top})(C\bm{y}-C\hat{\bm{y}})\\
+        &=\bm{y}^{\top}C^{\top}C\bm{y}-\bm{y}^{\top}C^{\top}C\hat{\bm{y}}-\hat{\bm{y}}^{\top}C^{\top}C\bm{y}+\hat{\bm{y}}^{\top}C^{\top}C\hat{\bm{y}}\\
+        &=\bm{y}^{\top}C^{\top}C\bm{y}-2\bm{y}^{\top}C^{\top}C\hat{\bm{y}}+\hat{\bm{y}}^{\top}C^{\top}C\hat{\bm{y}}\\
+        &=\bm{y}^{\top}C^{\top}C\bm{y}-2\bm{y}^{\top}C^{\top}C(X\bm{w})+(X\bm{w})^{\top}C^{\top}C(X\bm{w})\\
+        &=\bm{y}^{\top}C^{\top}C\bm{y}-2\bm{y}^{\top}C^{\top}C(X\bm{w})+\bm{w}^{\top}X^{\top}C^{\top}CX\bm{w}
+    \end{align*}
+    Now we want to take its derivative with respect to $\bm{w}$ and set to $\bm{0}_{p+1}$
+
+    \begin{align*}
+        \frac{\partial [cSSE]}{\partial\bm{w}}&=\frac{\partial}{\partial\bm{w}}\left[\bm{y}^{\top}C^{\top}C\bm{y}-2\bm{y}^{\top}C^{\top}C(X\bm{w})+\bm{w}^{\top}X^{\top}C^{\top}CX\bm{w}\right]\\
+        &=-2\left(\bm{y}^{\top}C^{\top}CX\right)^{\top}+\left(X^{\top}C^{\top}CX+\left(X^{\top}C^{\top}CX\right)^{\top}\right)\bm{w}\\
+        &=-2X^{\top}C^{\top}C\bm{y}+2X^{\top}C^{\top}CX\bm{w}
+    \end{align*}
+    Now we set this term equal to $\bm{0}_{p+1}$, ensuring to rename the $\bm{w}$ vector to $\bm{b}$ as we are now working with the solution:
+    \begin{align*}
+        -2X^{\top}C^{\top}C\bm{y}+2X^{\top}C^{\top}CX\bm{w}&= \bm{0}_{p+1}\\
+        -X^{\top}C^{\top}C\bm{y}+X^{\top}C^{\top}CX\bm{w}&= \bm{0}_{p+1}\\
+        X^{\top}C^{\top}CX\bm{b} &= X^{\top}C^{\top}C\bm{y}\\
+        \bm{b} &=\left(X^{\top}C^{\top}CX\right)^{-1}X^{\top}C^{\top}C\bm{y}
+    \end{align*}
+    This is assuming the invertibility of $X^{\top}C^{\top}CX=(CX)^{\top}(CX)$. This matrix is full rank iff $CX$ is full rank, by Problem 2($e$). $CX$ is only full rank if both $C$ and $X$ are full rank. Assuming none of the diagonal entries of $C$ are 0 (which is a reasonable assumption, since assigning one of the weights a value of $0$ means one of the features loses its contribution, so it can be removed from the design matrix), we can say that it is invertible. Thus, the invertibility of this matrix depends entirely on $X$ being full rank.\\
+
+    $\therefore$ If $X$ is full rank, 
+    $$\boxed{\bm{b}=\left(X^{\top}C^{\top}CX\right)^{-1}X^{\top}C^{\top}C\bm{y}}$$
+    or in terms of Dr. Kapelner's definition
+
+    $$\bm{b}=\left(X^{\top}MX\right)^{-1}X^{\top}M\bm{y}$$
+\end{tcolorbox}
+
+\intermediatesubproblem{[MA] If $p=1$, prove $r^2 = R^2$ i.e. the linear correlation is the same as proportion of sample variance explained in a least squares linear model.}\spc{6}
+
+\begin{tcolorbox}[colback = purple!10]
+    We define $R^2$ to be
+    $$R^2 = \frac{SSR}{SST}=\frac{\sum(\hat{y}_i-\Bar{y})^2}{\sum(y_i-\Bar{y})^2}$$
+    From Problem 2($c$), we have that $\hat{y_i}=b_0+b_1x_{i1}$, i.e.
+    $$\hat{y}_i=\Bar{y}-r\frac{S_y}{S_x}\Bar{x}+r\frac{S_y}{S_X}x_{i1}=\Bar{y}+r\frac{S_y}{S_x}(x_{i1}-\Bar{x})$$
+    Therefore
+    \begin{align*}
+        R^2 &= \frac{\sum(\cancel{\Bar{y}}+r\frac{S_y}{S_x}(x_{i1}-\Bar{x})-\cancel{\Bar{y}})^2}{\sum(y_i-\Bar{y})^2}\\
+        &= \frac{\sum(r\frac{S_y}{S_x}(x_{i1}-\Bar{x}))^2}{\sum(y_i-\Bar{y})^2}\\
+        &=r^2\frac{S_y^2}{S_x^2}\cdot\frac{\sum(x_{i1}-\Bar{x})^2}{\sum(y_i-\Bar{y})^2}\\
+        &=r^2\frac{\cancel{\sum(y_i-\Bar{y})^2}}{\cancel{\sum(x_{i1}-\Bar{x})^2}}\cdot\frac{\cancel{\sum(x_{i1}-\Bar{x})^2}}{\cancel{\sum(y_i-\Bar{y})^2}}\\
+        &=\boxed{r^2}
+    \end{align*}
+\end{tcolorbox}
+
+\intermediatesubproblem{Prove that $g(\bracks{1 ~\xbar_1~ \xbar_2~ \ldots~ \xbar_p}) =\bar{y}$ in OLS.}\spc{7}
+
+\begin{tcolorbox}
+    Recall from Problem 4(d) of the last homework that for the OLS solution,
+    $$\sum_{i=1}^ne_i=\sum_{i=1}^n(y_i-\hat{y}_i)=0$$
+    {\footnotesize(we showed this for $p=1$ -- see the next problem for the multivariate version)}\\
+    
+    That is,
+    $$\sum_{i=1}^ny_i=\sum_{i=1}^n\hat{y}_i$$
+    By definition, $\hat{y}_i=b_0+b_1x_{i1}+b_2x_{i2}+\cdots+b_{p}x_{ip}$. Substituting,
+$$\sum_{i=1}^ny_i=\sum_{i=1}^n\left[b_0+b_1x_{i1}+b_2x_{i2}+\cdots+b_{p}x_{ip}\right]$$
+    Dividing both sides by $n$ yields
+    $$\Bar{y}=\frac{1}{n}\sum_{i=1}^n\left[b_0+b_1x_{i1}+b_2x_{i2}+\cdots+b_{p}x_{ip}\right]$$
+    Rearranging terms,
+    \begin{align*}
+        \Bar{y}&=\frac{1}{n}nb_0+b_1\left(\sum_{i=1}^n\frac{1}{n}x_{i1}\right)+b_2\left(\sum_{i=1}^n\frac{1}{n}x_{i2}\right)+\cdots+b_p\left(\sum_{i=1}^n\frac{1}{n}x_{ip}\right)\\
+        &=b_0+b_1\Bar{x}_1+b_2\Bar{x}_2+\cdots+b_p\Bar{x_p}
+    \end{align*}
+    But by definition, this is equal to $g(\bracks{1 ~\xbar_1~ \xbar_2~ \ldots~ \xbar_p}) =\bar{y}$. Thus,
+    $$\boxed{g(\bracks{1 ~\xbar_1~ \xbar_2~ \ldots~ \xbar_p}) =\bar{y}}$$
+\end{tcolorbox}
+
+\intermediatesubproblem{Prove that $\bar{e} = 0$ in OLS.}\spc{10}
+
+\begin{tcolorbox}
+    Recall from problem 2($b$) that minimizing the objective function amounted to setting the following derivative equal to the zero vector:
+    $$\frac{\partial SSE}{\partial\bm{w}}=\frac{\partial}{\partial\bm{w}}\sum_{i=1}^ne^2=\frac{\partial}{\partial\bm{w}}\sum_{i=1}^n(y_i-(b_0+b_1x_{i1}+\cdots+b_px_{ip}))^2$$
+
+    Suppose we only consider the derivative with respect to the intercept term $w_0$. When setting equal to zero (keeping in mind $w_0\to b_0$), we get
+    \begin{align*}
+    \frac{\partial}{\partial b_0}\sum_{i=1}^n(y_i-(b_0+b_1x_{i1}+\cdots+b_px_{ip}))^2&=0\\
+    \sum_{i=1}^n\frac{\partial}{\partial b_0}(y_i-(b_0+b_1x_{i1}+\cdots+b_px_{ip}))^2&=0\\
+    -2\sum_{i=1}^n(y_i-(b_0+b_1x_{i1}+\cdots+b_px_{ip})) &=0\\
+    \sum_{i=1}^n(y_i-(b_0+b_1x_{i1}+\cdots+b_px_{ip})) &=0
+    \end{align*}
+    Notice that the summand is the definition of $e_i$. Thus,
+    $$\sum_{i=1}^ne_i=0$$
+    implying that $\boxed{\Bar{e}=0}$
+\end{tcolorbox}
+
+\hardsubproblem{If you model $\y$ with one categorical nominal variable that has levels $A, B, C$, prove that the OLS estimates look like $\ybar_A$ if $x = A$, $\ybar_B$ if $x = B$ and $\ybar_C$ if $x = C$. You can choose to use an intercept or not. Likely without is easier.}\spc{10}
+
+\begin{tcolorbox}
+    Suppose we dummify the variables so that $p=3$, where $\bm{x}_{\sbullet 1}$ represents $A$, $\bm{x}_{\sbullet 1}$ represents $B$, and $\bm{x}_{\sbullet 3}$ represents $C$. Then the design matrix looks like
+    $$X=\begin{bmatrix}
+        \vert & \vert & \vert\\
+        \bm{x}_{\sbullet 1} & \bm{x}_{\sbullet 2} &\bm{x}_{\sbullet 3}\\
+        \vert & \vert & \vert
+    \end{bmatrix}$$
+    Thus, the prediction model will look like $g(\bm{x}^*)=b_1x_1^*+b_2x_2^*+b_3x_3^*$, where $\bm{x}^{*}=[1 ~ 0 ~ 0]^{\top}$ if $x=A$, $\bm{x}^{*}=[0 ~ 1 ~ 0]^{\top}$ if $x=B$, and $\bm{x}^{*}=[0 ~ 0 ~ 1]^{\top}$ if $x=C$.\\
+
+    Now let us use the definition of the OLS prediction model, which is that $\hat{\bm{y}}=X\bvec$, where $\bvec=(X^{\top}X)^{-1}X^{\top}\bm{y}$. Thus, we need the $\bvec$ vector. First let us find $X^{\top}X$.\\
+
+    Since $X$ has column vectors whose dimensions are never simultaneously 1, the pairwise dot products are all 0 (i.e. the column vectors are orthogonal). Thus,
+
+    \begin{align*}
+        X^{\top}X=\begin{bmatrix}
+            \text{---} & \bm{x}_{\sbullet1}^{\top} & \text{---}\\
+            \text{---} & \bm{x}_{\sbullet2}^{\top} & \text{---}\\
+            \text{---} & \bm{x}_{\sbullet1}^{\top} & \text{---}
+        \end{bmatrix}
+        \begin{bmatrix}
+        \vert & \vert & \vert\\
+        \bm{x}_{\sbullet 1} & \bm{x}_{\sbullet 2} &\bm{x}_{\sbullet 3}\\
+        \vert & \vert & \vert
+    \end{bmatrix}=\begin{bmatrix}
+        \sum_{i=1}^nx_{i1} & 0 & 0\\
+        0 & \sum_{i=1}^nx_{i2} & 0\\
+        0 & 0 & \sum_{i=1}^nx_{i3}
+    \end{bmatrix}
+    \end{align*}
+    That is, it is a diagonal matrix containing the number of $A$'s, $B$'s, and $C's$. Its inverse is
+    $$(X^{\top}X)^{-1}=\begin{bmatrix}
+        \frac{1}{\sum_{i=1}^nx_{i1}} & 0 & 0\\
+        0 & \frac{1}{\sum_{i=1}^nx_{i2}} & 0\\
+        0 & 0 & \frac{1}{\sum_{i=1}^nx_{i3}}
+    \end{bmatrix}$$
+    Now we find $X^{\top}\bm{y}$:
+    $$X^{\top}\bm{y}=\begin{bmatrix}
+            \text{---} & \bm{x}_{\sbullet1}^{\top} & \text{---}\\
+            \text{---} & \bm{x}_{\sbullet2}^{\top} & \text{---}\\
+            \text{---} & \bm{x}_{\sbullet1}^{\top} & \text{---}
+        \end{bmatrix}\begin{bmatrix}
+            y_1\\
+            y_2\\
+            \vdots\\
+            y_n
+        \end{bmatrix}=\begin{bmatrix}
+            \sum_{i=1}^nx_{i1}y_i\\
+            \sum_{i=1}^nx_{i2}y_i\\
+            \sum_{i=1}^nx_{i3}y_i
+        \end{bmatrix}=\begin{bmatrix}
+            \sum_{i\in A}y_i\\
+            \sum_{i\in B}y_i\\
+            \sum_{i\in C}y_i
+        \end{bmatrix}$$
+        That last simplification was made to indicate that the $i$th $y$ is only added when $x_{ip}$ is equal to 1 (since the column vectors of $X$ consist of either $0$ or $1$). Now finding $\bm{b}$,
+
+        \begin{align*}
+            \bm{b}=(X^{\top}X)^{-1}X^{\top}\bm{y}&=\begin{bmatrix}
+        \frac{1}{\sum_{i=1}^nx_{i1}} & 0 & 0\\
+        0 & \frac{1}{\sum_{i=1}^nx_{i2}} & 0\\
+        0 & 0 & \frac{1}{\sum_{i=1}^nx_{i3}}
+    \end{bmatrix}\begin{bmatrix}
+            \sum_{i\in A}y_i\\
+            \sum_{i\in B}y_i\\
+            \sum_{i\in C}y_i
+        \end{bmatrix}\\
+        &=\begin{bmatrix}
+            \frac{1}{n_A} & 0 & 0\\
+            0 & \frac{1}{n_B} & 0\\
+            0 & 0 &\frac{1}{n_C}
+        \end{bmatrix}\begin{bmatrix}
+            \sum_{i\in A}y_i\\
+            \sum_{i\in B}y_i\\
+            \sum_{i\in C}y_i
+        \end{bmatrix}\\
+        &=\begin{bmatrix}
+            \Bar{y}_A\\
+            \Bar{y}_B\\
+            \Bar{y}_C
+        \end{bmatrix}
+        \end{align*}
+        To clarify the last line: we are dividing the sum of $y$ values that have label $A$ by the number of $A$ samples. The same is done with $B$ and $C$. Thus we yield the averages. Finally,
+        $$\hat{y}^*=\bm{x}^{*\top}\bvec=\Bar{y}_Ax_1^*+\Bar{y}_Bx_2^*+\Bar{y}_Cx_3^*$$
+        This will output $\Bar{y}_A$ when $\bm{x}^*=[1~0~0]^{\top}$, $\Bar{y}_B$ when $\bm{x}^*=[0~1~0]^{\top}$, and $\Bar{y}_C$ when $\bm{x}^*=[0~0~1]^{\top}$, just as intended.
+\end{tcolorbox}
+\intermediatesubproblem{[MA] Prove that the OLS model always has $R^2 \in \zeroonecl$.}\spc{5}
+
+\begin{tcolorbox}[colback = purple!10]
+    We have
+    $$R^2=1-\frac{SSE}{SST}$$
+    so showing $R^2\in[0,1]$ amounts to showing that $SSE\le SST$. Note that 
+    $$y_i-\Bar{y}=(y_i-\hat{y}_i)+(\hat{y_i}-\Bar{y})$$
+    Squaring both sides and summing from $i=1$ to $n$ yields
+    $$\sum_{i=1}^n(y_i-\Bar{y})^2=\sum_{i=1}^n(y_i-\hat{y}_i)^2+2\sum_{i=1}^n(y_i-\hat{y}_i)(\hat{y}_i-\Bar{y})+\sum_{i=1}^n(\hat{y}_i-\Bar{y})^2$$
+    In more familiar terms, this is
+    $$SST=SSE+2\sum_{i=1}^n(y_i-\hat{y}_i)(\hat{y}_i-\Bar{y})+SSR$$
+    Rearranging,
+    $$SST-SSE=2\sum_{i=1}^n(y_i-\hat{y}_i)(\hat{y}_i-\Bar{y})+SSR$$
+    Rewriting this in vector terms,
+    $$SST-SSE=2\bm{e}^{\top}(\hat{\bm{y}}-\Bar{y}\bm{1}_n)+SSR$$
+    There is something interesting about vector difference: the $\hat{\bm{y}}$ and $\Bar{y}\bm{1}_n$ vectors live in $\text{col}[X]$ (the latter case is true since our design matrix $X$ has a prepended one vector). Thus, $\hat{\bm{y}}-\Bar{y}\bm{1}_n\in\text{col}[X]$ Moreover, $\bm{e}$ is in the orthogonal complement of $X$, i.e. $X_\perp$. That means $\bm{e}^{\top}(\hat{\bm{y}}-\Bar{y}\bm{1}_n)$ is zero. Thus we get
+    $$SST-SSE=SSR$$
+    This is unsurprising, as we showed this in class. However, note that because $SSR\ge0$ (it is the sum of squared terms), we also have $SST-SSE\ge0$. Therefore,
+    $$SST\ge SSE$$
+    We also have that $SST>0$ (it cannot be 0 because then there is no variance in the dependent variable to explain). Thus, dividing both sides by $SST$ yields
+    $$1\ge\frac{SSE}{SST}$$
+    Because $SSE\ge 0$, we have
+    $$1\ge\frac{SSE}{SST}\ge0$$
+    Some quick algebra yields
+    $$0\le1-\frac{SSE}{SST}\le1$$
+    That is,
+    $$\boxed{0\le R^2\le 1}$$
+\end{tcolorbox}
+
+\end{enumerate}
+
+\problem{These are questions related to the concept of orthogonal projection, QR decomposition and its relationship with least squares linear modeling.}
+
+\begin{enumerate}
+
+\easysubproblem{Let $H$ be the orthogonal projection onto $\colsp{X}$ where $\X$ is a $n \times (p+1)$ matrix with all columns linearly independent from each other. What is $\rank{H}$?}\spc{0.5}
+
+\begin{tcolorbox}
+    Recall the definition of our projection matrix $H$:
+    $$H:=X(X^{\top}X)^{-1}X^{\top}$$
+    By Problem 2($e$), $\rank{X}=\rank{X^{\top}X}$. Since $X^{\top}X$ is an invertible matrix, $\rank{X^{\top}X}=\rank{(X^{\top}X)^{-1}}$. Likewise, $(X^{\top}X)^{-1}$ is invertible, so $\rank{X(X^{\top}X)^{-1}}=\rank{(X^{\top}X)^{-1}}$. Lastly, since $X$ has full column rank, $X^{\top}$ has full row rank. Thus, $\rank{X(X^{\top}X)^{-1}X^{\top}}=\rank{X(X^{\top}X)^{-1}}$. Following the equality chain results in $\rank{X}=\rank{X(X^{\top}X)^{-1}X^{\top}}$. Thus,
+    $$\boxed{\rank{X}=\rank{H}}$$
+\end{tcolorbox}
+
+
+\easysubproblem{Simplify $HX$ by substituting for $H$.}\spc{0.5}
+
+\begin{tcolorbox}
+    $$HX=X\cancel{(X^{\top}X)^{-1}}\cancel{(X^{\top}X)}=\boxed{X}$$
+\end{tcolorbox}
+
+\intermediatesubproblem{What does your answer from the previous question mean conceptually?}\spc{2}
+
+\begin{tcolorbox}
+    $H$ is the projection matrix onto the column space of $X$. Thus, multiplying $H$ by $X$ is the same thing as applying the linear transformation of $H$ onto the column vectors of $X$. That is, we are projecting the column vectors of $X$ onto its column space. That is just $X$!
+\end{tcolorbox}
+
+\hardsubproblem{Let $\X'$ be the matrix of $\X$ whose columns are in reverse order meaning that $\X = [ \onevec_n~\vdots~\x_{\cdot 1}~\vdots~ \ldots~\vdots~ \x_{\cdot p} ]$ and $\X' = [\x_{\cdot p}~\vdots~ \ldots~\vdots~\x_{\cdot 1}~\vdots~\onevec_n]$. Show that the projection matrix that projects onto $\colsp{X}$ is the same exact projection matrix that projects onto $\colsp{X'}$.}\spc{5}
+
+\begin{tcolorbox}
+    We want to show that $H=H'$. That is,
+    $$X(X^{\top}X)^{-1}X^{\top}=X'(X'^{\top}X')^{-1}X'^{\top}$$
+    The trick here is to realize that $X'$ can be expressed as $XJ$, where $J\in\mathbb{R}^{(p+1)\times(p+1)}$ is the exchange matrix
+    $$\begin{bmatrix}
+        0 & 0 & \cdots & 0 & 1\\
+        0 & 0 & \cdots & 1 & 0\\
+        \vdots & \vdots & \ddots & \vdots & \vdots \\
+        0 & 1 & \cdots & 0 & 0\\
+        1 & 0 & \cdots & 0 & 0
+    \end{bmatrix}$$
+    If you think in terms of linear transformations with regard to $I$, the basis vectors in $I$ are flipping orientation. $\bm{e}_1\to\bm{e}_{p+1}$, $\bm{e}_2\to\bm{e}_p$, etc. Thus, the order of columns is reversed. Notice that $J=J^{-1}$. You can verify this computationally, but conceptually, this means that the column orders are brought back to their original state. Additionally, $J=J^{T}$ Substituting,
+    \begin{align*}
+        X'(X'^{\top}X')^{-1}X'^{\top} &= XJ((XJ)^{\top}XJ)^{-1}(XJ)^{\top}\\
+        &=XJ(J^{T}X^{\top}XJ)^{-1}J^{\top}X^{\top}\\
+        &=XJJ^{-1}X^{-1}(X^{\top})^{-1}J^{-1}J^{\top}X^{\top}\\
+        &=XJJ(X^{\top}X)^{-1}JJX^{\top}
+    \end{align*}
+    Notice that $JJ$, conceptually, means \qu{flip the column vectors, then flip again}. That is just $I_{p+1}$. Continuing,
+    \begin{align*}
+        &=XI_{p+1}(X^{\top}X)^{-1}I_{p+1}X^{\top}\\
+        &=\boxed{X(X^{\top}X)^{-1}X^{\top}}
+    \end{align*}
+\end{tcolorbox}
+
+\easysubproblem{Generalize the previous problem by proving that orthogonal projection matrices that project onto any specific subspace are \emph{unique}.}\spc{3}
+
+\begin{tcolorbox}
+    Suppose $X$ is a full-rank $n\times(p+1)$ matrix, and that $H$ is a projection matrix is given by $H=X(X^{\top}X)^{-1}X^{\top}$. That is, $H$ projects a vector onto the column space of $X$. Suppose $H'$ is another projection matrix onto $\text{col}[X]$ given by different column vectors (i.e. the basis for $\text{col}[X]$ is different). We want to show that $H=H'$, i.e. $H'$ is not different from $H$.\\
+
+    Consider the matrix $X_{\text{full}}=[X\mid X_{\perp}]$, where $X_{\perp}$ is the $n\times(n-(p+1))$ matrix whose column vectors span the subspace orthogonal to $\text{col}[X]$. Then $X_{\text{full}}$ spans $\mathbb{R}^n$, making $X_{\text{full}}$ full rank and invertible. By our definitions,
+    $$HX_{\text{full}}=[X \mid \bm{0}_{n\times(n-(p+1))}]=H'X_{\text{full}}$$
+    Now right multiplying both sides by $X_{\text{full}}^{-1}$,
+    \begin{align*}
+        HX_{\text{full}}X^{-1}_{\text{full}} &= H'X_{\text{full}}X_{\text{full}}^{-1}\\
+        HI_n &= H'I_n\\
+        H &= H'
+    \end{align*}
+    Therefore, the projection matrix onto the column space of $X$ is unique.
+\end{tcolorbox}
+
+\easysubproblem{Prove that if a square matrix is both symmetric and idempotent then it must be an orthogonal projection matrix.}\spc{3}
+
+\begin{tcolorbox}
+    Let $M\in\mathbb{R}^{n\times n}$ be a matrix that is both symmetric and idempotent, i.e. $M^{\top}=M$ and $M^2=M$. We want to show that $M$ satisfies the definition of a projection matrix, i.e. for all $\bm{v}$ and $\bm{w}$ in $\mathbb{R}^n$,
+
+    $$(\bm{v}-M\bm{v})^{\top}(M\bm{w})=0$$
+
+    That is, any vector that lives in the column space of $M$ is orthogonal to $\bm{v}-M\bm{v}$, the vector that takes $M\bm{v}$ back to $\bm{v}$.\\
+
+    Let $\bm{v}$ and $\bm{w}$ be vectors in $\mathbb{R}^n$. Then,
+    \begin{align*}
+        (\bm{v}-M\bm{v})^{\top}(M\bm{w}) &= (\bm{v}^{\top}-\bm{v}^{\top}M^{\top})(M\bm{w})\\
+        &=\bm{v}^{\top}M\bm{w} - \bm{v}^{\top}M^{\top}M\bm{w}\\
+        &=\bm{v}^{\top}M\bm{w} - \bm{v}^{\top}MM\bm{w}\\
+        &=\bm{v}^{\top}M\bm{w} - \bm{v}^{\top}M\bm{w}\\
+        &=0
+    \end{align*}
+    Therefore, $M$ is a projection matrix.
+\end{tcolorbox}
+
+\hardsubproblem{[MA] Prove the converse of the previous question: that if a square matrix is an orthogonal projection matrix, then it must be both symmetric and idempotent.}\spc{4}
+
+\begin{tcolorbox}
+    Suppose $M\in\mathbb{R}^{n\times n}$ is a projection matrix. By definition, $\forall\bm{v},\bm{w}\in\mathbb{R}^n$,
+    $$(\bm{v}-M\bm{v})^{\top}(M\bm{w})=0$$
+    Following the expansion shown in the previous problem, we have that
+    \begin{align*}
+        \bm{v}^{\top}M\bm{w}-\bm{v}^{\top}M^{\top}M\bm{w} &=0\\
+        \bm{v}^{\top}M\bm{w}&=\bm{v}^{\top}M^{\top}M\bm{w}
+    \end{align*}
+    Since this equation is true for all $\bm{v},\bm{w}\in\mathbb{R}^n$, it must be the case that 
+    $$M=M^{\top}M$$
+    The only way that this is possible is if $M^{\top}=M$ and $M^2=M$, yielding
+    \begin{align*}
+        M&=MM\\
+        M &= M
+    \end{align*}
+    That is, $M$ is both symmetric and idempotent.
+\end{tcolorbox}
+
+\easysubproblem{Prove that $I_n$ is an orthogonal projection matrix $\forall n$.}\spc{3}
+
+\begin{tcolorbox}
+    $I_n^2=I_n\implies$ $I_n$ is idempotent.\\
+    $I_n^{\top}=I_n\implies I_n$ is symmetric.\\
+
+    By Problem 3($f$), $I_n$ is an orthogonal projection matrix.
+\end{tcolorbox}
+
+\easysubproblem{What subspace does $I_n$ project onto?}\spc{3}
+
+\begin{tcolorbox}
+    Onto $\mathbb{R}^n$. I like to think of $I_n$ as an infinitely viscous fluid (so is it a solid...?), where all the vectors are stuck floating where they are.
+\end{tcolorbox}
+
+\easysubproblem{Consider least squares linear regression using a design matrix $X$ with rank $p + 1$. What are the degrees of freedom in the resulting model? What does this mean?}\spc{3}
+
+\begin{tcolorbox}
+    The degrees of freedom, as we discussed in MATH 340 when looking at Cochran's Theorem/Student's $t$-conjecture, is the number of independent data points that are free to vary. But in this context, it is actually the number of \textit{parameters} that are free to vary. Here, that would be the rank of the $X$ matrix, $p+1$, since the OLS model outputs a $\bvec$ vector with $p+1$ coefficients.
+\end{tcolorbox}
+
+%\easysubproblem{If you are orthogonally projecting the vector $\y$ onto the column space of $X$ which is of rank $p + 1$, derive the formula for $\proj{\colsp{X}}{\y}$. Is this the same as in OLS?}\spc{8}
+
+\hardsubproblem{We saw that the perceptron is an \textit{iterative algorithm}. This means that it goes through multiple iterations in order to converge to a closer and closer $\bv{w}$. Why not do the same with linear least squares regression? Consider the following. Regress $\y$ using $\X$ to get $\yhat$. This generates residuals $\e$ (the leftover piece of $\y$ that wasn't explained by the regression's fit, $\yhat$). Now try again! Regress $\e$ using $\X$ and then get new residuals $\e_{new}$. Would $\e_{new}$ be closer to $\bv{0}_n$ than the first $\e$? That is, wouldn't this yield a better model on iteration \#2? Yes/no and explain.}\spc{8}
+
+\begin{tcolorbox}
+    This iterative algorithm is implying that $\e$ is \textit{not} the ideal in-sample residual error vector (i.e. $||\e||$ can get smaller). That is, when we minimized our objective function $||\e||$ when deriving OLS, we never actually minimized it. That is clearly wrong, but just to show this:\\
+    
+    Suppose we regress $\y$ using $X$ to get $\yhat$. We then calculate $\e$, and regress again via
+    $$\hat{\e}=X(X^{\top}X)^{-1}X^{\top}\e$$
+    Geometrically, this means projecting $\e$ onto the column space of $X$. Because $\e$ is known to be orthogonal to the column space of $X$, the result is the zero vector. To be more formal,
+    \begin{align*}
+    \hat{\e}&=X(X^{\top}X)^{-1}X^{\top}(\y-\yhat)\\
+    &=X(X^{\top}X)^{-1}X^{\top}\y-X(X^{\top}X)^{-1}X^{\top}\yhat\\
+    &=\yhat-X\cancel{(X^{\top}X)^{-1}}\cancel{X^{\top}X}(X^{\top}X)^{-1}X^{\top}\y\\
+    &=\yhat-X(X^{\top}X)^{-1}X^{\top}\y\\
+    &=\yhat-\yhat\\
+    &=\bm{0}_n
+    \end{align*}
+    
+    That is,
+    $$\e_{new}=\e-\hat{\e}=\e-\bm{0}_n=\e$$
+    This means $\e$ remains the same under OLS and does not get any better, no matter how many times you regress. Therefore, the iterative algorithm is pointless. The closed-form solution already addresses this.
+\end{tcolorbox}
+
+\intermediatesubproblem{Prove that $\Q^\top = \Q^{-1}$ where $\Q$ is an orthonormal matrix such that $\colsp{\Q} = \colsp{\X}$ and $\Q$ and $\X$ are both matrices $\in \reals^{n \times (p+1)}$ and $n = p+1$ in this case to ensure the inverse is defined. Hint: this is purely a linear algebra exercise and it's a one-liner.}
+
+\begin{tcolorbox}
+    By the definition of an orthonormal matrix, its columns are mutually orthogonal unit vectors. Therefore, taking the inner product of these columns yields $\boldsymbol{Q}^\top \boldsymbol{Q} = \boldsymbol{I}_{p+1}$. Because $n = p+1$, the problem guarantees that $\boldsymbol{Q}$ is a square matrix. By the invertible matrix theorem, if a square matrix has a left inverse, that matrix is its unique two-sided inverse. Thus, since $\boldsymbol{Q}^\top \boldsymbol{Q} = \boldsymbol{I}_{p+1}$, it must be that $\boldsymbol{Q}^\top = \boldsymbol{Q}^{-1}$. 
+\end{tcolorbox}
+
+\easysubproblem{Prove that the least squares projection $H = X(X^{\top}X)^{-1}X^{\top} = QQ^\top$. Justify each step.}
+
+\begin{tcolorbox}
+    We use the definition of $X$ in terms of $QR$-decomposition: $X=QR$ where $Q$ is an $n\times(p+1)$ orthonormal matrix with the same column space as $X$, and $R$ is a $(p+1)\times(p+1)$ invertible matrix. Thus,
+    \begin{align*}
+        H=X(X^{\top}X)^{-1}X^{\top}&=QR((QR)^{\top}QR)^{-1}(QR)^{\top}\\
+        &=QR(R^{\top}Q^{\top}QR)^{-1}(QR)^{\top}\\
+        &=QRR^{-1}Q^{-1}(Q^{\top})^{-1}(R^{\top})^{-1}R^{\top}Q^{\top}\\
+        &=QI_{p+1}(Q^{\top}Q)^{-1}I_{p+1}Q^{\top}\\
+        &=Q(I_{p+1})^{-1}Q^{\top}\\
+        &=QI_{p+1}Q^{\top}\\
+        &=\boxed{QQ^{\top}}
+    \end{align*}
+\end{tcolorbox}
+
+\hardsubproblem{[MA] This problem is independent of the others. Let $H$ be an orthogonal projection matrix. Prove that $\rank{H} =\tr{H}$. Hint: you will need to use facts about eigenvalues and the eigendecomposition of projection matrices.}\spc{8}
+
+
+\intermediatesubproblem{Prove that an orthogonal projection onto the $\colsp{\Q}$ is the same as the sum of the projections onto each column of $\Q$.}\spc{7}
+
+\begin{tcolorbox}
+    Let $Q\in\mathbb{R}^{n\times(p+1)}$. Let $H$ be the orthogonal projection onto the column space of $Q$. Then,
+    $$H=Q(Q^{\top}Q)^{-1}Q^{\top}=Q(I_n)^{-1}Q^{\top}=QQ^{\top}$$
+    Now let us investigate the matrix product $QQ^{\top}$:
+    \begin{align*}
+        QQ^{\top} = \begin{bmatrix}
+            \vert & \vert & & \vert\\
+            \bm{q}_{\sbullet 0} & \bm{q}_{\sbullet 2} & \cdots & \bm{q}_{\sbullet p}\\
+            \vert & \vert & & \vert
+        \end{bmatrix}\begin{bmatrix}
+            \text{--- } \bm{q}_{\sbullet 0}^{\top} \text{ ---}\\
+            \text{--- } \bm{q}_{\sbullet 1}^{\top} \text{ ---}\\
+            \vdots\\
+            \text{--- } \bm{q}_{\sbullet p}^{\top} \text{ ---}
+        \end{bmatrix}=\bm{q}_{\sbullet 0}\bm{q}_{\sbullet 0}^{\top} + \bm{q}_{\sbullet 1}\bm{q}_{\sbullet 1}^{\top} + \cdots + \bm{q}_{\sbullet p}\bm{q}_{\sbullet p}^{\top}
+    \end{align*}
+    We know each $\bm{q}_{\sbullet i}\bm{q}_{\sbullet i}^{\top}$ is a projection matrix by the following:
+    $$\text{proj}_{\bm{q}_{\sbullet i}}(\bm{v})=||\text{proj}_{q_i}(\bm{v})||\cdot \frac{\bm{q}_{\sbullet i}}{||\bm{q}_{\sbullet i}||}=\frac{\bm{v}^{\top}\cdot\bm{q}_{\sbullet i}}{||\bm{q}_{\sbullet i}||}\cdot\frac{\bm{q}_{\sbullet i}}{||\bm{q}_{\sbullet i}||}=\frac{(\bm{v}^{\top}\bm{q}_{\sbullet i})\bm{q}_{\sbullet i}}{||\bm{q}_{\sbullet i}||^2}$$
+    The denominator is simply zero, and the numerator can be arranged as follows:
+    $$(\bm{v}^{\top}\bm{q}_{\sbullet i})\bm{q}_{\sbullet i}=\bm{q}_{\sbullet i}(\bm{v}^{\top}\bm{q}_{\sbullet i})=\bm{q}_{\sbullet i}\bm{q}_{\sbullet i}^{\top}\bm{v}$$
+    Therefore, we have represented $QQ^{\top}$ as the sum of projection vectors onto the column vectors of $Q$. More precisely,
+    \begin{align*}
+        QQ^{\top}\bm{v}&=(\bm{q}_{\sbullet 0}\bm{q}_{\sbullet 0}^{\top} + \bm{q}_{\sbullet 1}\bm{q}_{\sbullet 1}^{\top} + \cdots + \bm{q}_{\sbullet p}\bm{q}_{\sbullet p}^{\top})\bm{v}\\
+        &=\bm{q}_{\sbullet 0}\bm{q}_{\sbullet 0}^{\top}\bm{v} + \bm{q}_{\sbullet 1}\bm{q}_{\sbullet 1}^{\top}\bm{v} + \cdots + \bm{q}_{\sbullet p}\bm{q}_{\sbullet p}^{\top}\bm{v}\\
+        &=\text{proj}_{\bm{q}_{\sbullet 0}}(\bm{v}) + \text{proj}_{\bm{q}_{\sbullet 1}}(\bm{v}) + \cdots + \text{proj}_{\bm{q}_{\sbullet p}}(\bm{v})
+    \end{align*}
+    proving that the projection matrix onto the column space of $Q$ is the same as the sum of projections onto the column vectors of $Q$.
+\end{tcolorbox}
+
+\easysubproblem{Explain why adding a new column to $\X$ results in no change to SST.}\spc{2}
+
+\begin{tcolorbox}
+    $SST$ is a computation based purely on the null model and labels in $\mathbb{D}$. By definition, the features have no bearing on the calculation, so adding a new column does nothing.
+\end{tcolorbox}
+
+\intermediatesubproblem{Prove that adding a new column to $\X$ results in SSR increasing.}\spc{4}
+
+\begin{tcolorbox}
+    We look at the definition of $SSR$:
+    $$SSR:=\sum_{i=1}^n(\hat{y}_i-\Bar{y})^2=||\hat{\bm{y}}-\Bar{y}\bm{1}_n||^2$$
+    Suppose a vector is appended to $X$, resulting in $X'$. The projection matrix onto the column space of this new matrix can be represented as $QQ^{\top}$ for a $Q$ matrix with orthonormal column vectors generated by the Gram-Schmidt process on the column vectors of $X'$. Thus, $\hat{\bm{y}}=QQ^{\top}\bm{y}$. Substituting,
+    \begin{align*}
+        ||\hat{\bm{y}}-\Bar{y}\bm{1}_n||^2 &= ||QQ^{\top}\bm{y}-\Bar{y}\bm{1}_n||^2
+    \end{align*}
+    By Problem 3(o), $QQ^{\top}\bm{y}$ can be written as the sum of projections
+    \begin{align*}
+        =||\text{proj}_{\bm{q}_{\sbullet 0}}(\bm{y}) + \text{proj}_{\bm{q}_{\sbullet 1}}(\bm{y}) + \cdots + \text{proj}_{\bm{q}_{\sbullet p}}(\bm{y})-\Bar{y}\bm{1}_n||^2
+    \end{align*}
+    Let us make one assumption to make the calculations clean: the Gram-Schmidt process starts from the first vector of $X'$, $\bm{1}_n$. Then that vector remains the same in the first step (subtracting orthogonal projections from the previous vector), and when the matrix is normalized, $\bm{q}_{\sbullet 0}$ becomes $\frac{1}{\sqrt{n}}\bm{1}_n$. When $\bm{y}$ is projected onto $\frac{1}{\sqrt{n}}\bm{1}_n$, the result is $\Bar{y}\bm{1}_n$. Just to prove this,
+    $$\frac{\bm{y}\cdot\frac{1}{\sqrt{n}}\bm{1}_n}{||\frac{1}{\sqrt{n}}\bm{1}_n||^2}\cdot\frac{1}{\sqrt{n}}\bm{1}_n=\frac{\frac{1}{\sqrt{n}}\sum y_i}{\sqrt{n}}\cdot \bm{1}_n=\frac{1}{n}\sum y_i\cdot \bm{1}_n=\Bar{y}\bm{1}_n$$
+    Now the $SSR$ can be written as
+    \begin{align*}
+        &=||\text{proj}_{\bm{q}_{\sbullet 0}}(\bm{y}) + \text{proj}_{\bm{q}_{\sbullet 1}}(\bm{y}) + \cdots + \text{proj}_{\bm{q}_{\sbullet p}}(\bm{y})-\Bar{y}\bm{1}_n||^2\\
+        &=||\cancel{\Bar{y}\bm{1}_n} + \text{proj}_{\bm{q}_{\sbullet 1}}(\bm{y}) + \cdots + \text{proj}_{\bm{q}_{\sbullet p}}(\bm{y})-\cancel{\Bar{y}\bm{1}_n}||^2\\
+        &=||\text{proj}_{\bm{q}_{\sbullet 1}}(\bm{y}) + \cdots + \text{proj}_{\bm{q}_{\sbullet p}}(\bm{y})||^2
+    \end{align*}
+    Since our new $SSR$ representation is written as the norm of the sum of orthogonal vectors, we can apply the Pythagorean Theorem and separate the norm of sums into the sum of norms:
+    $$=||\text{proj}_{\bm{q}_{\sbullet 1}}(\bm{y})||^2 + \cdots + ||\text{proj}_{\bm{q}_{\sbullet p}}(\bm{y})||^2$$
+    Notice that the $SSR$ is monotonically (not strictly) increasing with the addition of new feature vectors. The only way that the addition of new vectors does not increase the $SSR$ is if the new vector is perfectly orthogonal to the existing subspace. That would be a very rare occurrence. The majority of the time, the $SSR$ would increase, even if the feature is \qu{garbage.}
+\end{tcolorbox}
+
+\intermediatesubproblem{What is overfitting? Use what you learned in this problem to frame your answer.}\spc{2}
+
+\begin{tcolorbox}
+    Overfitting is the phenomenon where adding features artifically improves in-sample fit, giving the illusion that the model is a good predictor. As shown in the previous problem, $SSR$ increases with the addition of a new column vector to $X$. We never specified what \textit{kind} of column (feature) was added. So adding \qu{garbage} features will still cause $SSR$ to increase, i.e. $R^2\to1$. When you use this model to predict on future data, the out-of-sample error metrics (described in the next problem) will be much higher than the in-sample ones.
+\end{tcolorbox}
+
+\easysubproblem{Why are the \qu{in-sample} error metrics $R^2$ and SSE dishonest? Note: I'm leaving out MSE and RMSE as they attempt to be honest by increasing as $p$ increases due to the denominator.}\spc{3}
+
+\begin{tcolorbox}
+    If there are \qu{garbage} features in the data set, the $SSE$ metric will artificially deflate and the $R^2$ metric will artificially inflate, giving the illusion that the model predicts well. It \textit{does} predict well, but only for $\mathbb{D}$. When new data comes in, $oos\text{SSE}$ will be higher and $oos\text{R}^2$ will be lower, meaning the model does not actually predict well. $MSE/RMSE$ are a little better because they incorporate a generalized version of Bessel's correction, as discussed in MATH 343.
+\end{tcolorbox}
+
+\easysubproblem{How can we provide honest error metrics for $R^2$, SSE? It may help to draw a picture of the procedure.}\spc{14}
+
+\begin{tcolorbox}
+    Instead of predicting on the whole data set, we can save a portion of the data set for training and the other portion for testing. That is, $$\mathbb{D}=\begin{bmatrix}
+        \mathbb{D}_{\text{train}}\\
+        \text{------}\\
+        \mathbb{D}_{\text{test}}
+    \end{bmatrix}$$
+    It's important that the rows are randomized, in case there is a general pattern in the way the data was collected. After training the model on $\mathbb{D}_{\text{train}}$, we calculate the same metrics, but \textit{out-of-sample}. If the test set is indexed from $n_t$ to $n$, and the test set average is denoted by $\Bar{y}_t$,
+    \begin{align*}
+        oos\text{SSE} &= \sum_{i=n_t}^{n}(y_i-\hat{y}_i)^2\\
+        oos\text{SST} &= \sum_{i=n_t}^n(y_i-\Bar{y}_t)^2\\
+        oos\text{R}^2 &= 1 - \frac{oos\text{SSE}}{oos\text{SST}}\\
+        oos\text{RMSE} &=\sqrt{oos\text{SSE}/(n-n_t)}
+    \end{align*}
+    Note: we do not do Bessel's correction on $RMSE$ for out-of-sample data because the model was generated from $\mathbb{D}_{\text{train}}$, so $\hat{y}_i$ is independent of the test data for $i\in\{n_t,\cdots,n\}$
+\end{tcolorbox}
+
+
+\easysubproblem{The procedure in the previous question produces highly variable honest error metrics. Can you change the procedure slightly to reduce the variation in the honest error metrics? What is this procedure called and how is it done?}\spc{6}
+
+\begin{tcolorbox}
+    As discussed in MATH 343, it is reasonable to assume that the residuals are approximately distributed as $\bm{e}\sim\mathcal{N}_n(\bm{0}_n,\sigma^2(I_n-H))$. Thus, the error metrics themselves are inherently variable. But the variability also comes from the way we divide the data set into a training and testing set. If $n_{\text{test}}$ is high and $n_{train}$ is low, there will be high estimation error (for the error metric) but our estimate for oos$RMSE$ will be pretty accurate. On the other hand, if $n_{\text{test}}$ is low and $n_{\text{train}}$ is high, the estimation will be lower, but our estimate for oos$RMSE$ has a high chance of being inaccurate. Additionally, for that case, the estimate for oos$RMSE$ will actually be a conservative estimate, meaning the generalized error will actually be less than the oos error.\\
+
+    One way to get around this is to use $K$-fold cross-validation. Instead of spliting $\mathbb{D}$ into a single test-training split, we can form $K$ splits and let each of the splits have a turn at being a test set. For each split we calculate $e_i$ for all $i$ within the split. After they've all had a turn being a test set, the residuals are collected into a single vector $\bm{e}_{oos}$, which can be used to calculate oos error metrics.
+\end{tcolorbox}
+
+
+\end{enumerate}
+
+
+\problem{These are some questions related to validation.}
+
+\begin{enumerate}
+
+\easysubproblem{Assume you are doing one train-test split where you build the model on the training set and validate on the test set. What does the constant $K$ control? And what is its tradeoff?}\spc{4}
+
+\begin{tcolorbox}
+    $K$ controls the division of the dataset. In particular, it tells us how many groups we will split the observations into, each of which will get a turn at being the test set to generate oos metrics. As for the tradeoff:\\
+
+    \textbf{Low $K$}: The training set will be smaller, meaning our models are more susceptible to underfitting. However, because there will be less correlation between the models, the error metrics will be relatively stable. That said, because our $g$'s will not be as accurate (underfitting), we would likely yield higher errors than what we would perform oos.\\
+
+    \textbf{High $K$}: The training set will be larger, leading to less variance between each of the models. There will be less underfitting. However, because the models are more correlated, they will output similar $g$, and so there will be high variability in the errors, sensitive to the particular dataset we may have. \\
+\end{tcolorbox}
+
+\easysubproblem{What problem does $K$-fold CV try to solve?}
+
+\begin{tcolorbox}
+    Having just one split may yield an oos error metric that does not reflect reality (e.g. does not protect us from variability of the errors). We may not have very large datasets, where we can train on a large number of data points \textit{and} test on a large number of data points as well. We solve this with $K$-fold CV, which lets us come up with an ``averaged" error metric using only the data we have.
+\end{tcolorbox}
+
+\hardsubproblem{[MA] Theoretically, how does $K$-fold CV solve this problem? The Internet is your friend.}\spc{5}
+
+%\intermediatesubproblem{Assume you are doing one train-test split where you build the model on the training set and validate on the test set. If $n$ was very large so that there would be trivial misspecification error even when using $K=2$, would there be any benefit at all to increasing $K$ if your objective was to estimate generalization error? Explain.}\spc{4}
+
+\end{enumerate}
+
+\end{document}
+
+
