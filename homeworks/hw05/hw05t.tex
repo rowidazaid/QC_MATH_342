@@ -1,0 +1,456 @@
+\documentclass[12pt]{article}
+
+\include{preamble}
+\setlength{\fboxrule}{1.5pt}
+
+\newtoggle{professormode}
+
+
+
+\title{MATH 342W / 642 / RM 742 Spring \the\year~ HW \#5}
+
+\author{Rowida Zaid}
+
+\iftoggle{professormode}{
+\date{Due on the date on the homepage \\ \vspace{0.5cm} \small (this document last updated \currenttime~on \today)}
+}
+
+\renewcommand{\abstractname}{Instructions and Philosophy}
+
+\begin{document}
+\maketitle
+
+\iftoggle{professormode}{
+\begin{abstract}
+The path to success in this class is to do many problems. Unlike other courses, exclusively doing reading(s) will not help. Coming to lecture is akin to watching workout videos; thinking about and solving problems on your own is the actual ``working out.''  Feel free to \qu{work out} with others; \textbf{I want you to work on this in groups.}
+
+Reading is still \textit{required}. You should be googling and reading about all the concepts introduced in class online. This is your responsibility to supplement in-class with your own readings.
+
+The problems below are color coded: \ingreen{green} problems are considered \textit{easy} and marked \qu{[easy]}; \inorange{yellow} problems are considered \textit{intermediate} and marked \qu{[harder]}, \inred{red} problems are considered \textit{difficult} and marked \qu{[difficult]} and \inpurple{purple} problems are extra credit. The \textit{easy} problems are intended to be ``giveaways'' if you went to class. Do as much as you can of the others; I expect you to at least attempt the \textit{difficult} problems. 
+
+This homework is worth 100 points but the point distribution will not be determined until after the due date. See syllabus for the policy on late homework.
+
+Up to 7 points are given as a bonus if the homework is typed using \LaTeX. Links to instaling \LaTeX~and program for compiling \LaTeX~is found on the syllabus. You are encouraged to use \url{overleaf.com}. If you are handing in homework this way, read the comments in the code; there are two lines to comment out and you should replace my name with yours and write your section. The easiest way to use overleaf is to copy the raw text from hwxx.tex and preamble.tex into two new overleaf tex files with the same name. If you are asked to make drawings, you can take a picture of your handwritten drawing and insert them as figures or leave space using the \qu{$\backslash$vspace} command and draw them in after printing or attach them stapled.
+
+The document is available with spaces for you to write your answers. If not using \LaTeX, print this document and write in your answers. I do not accept homeworks which are \textit{not} on this printout. Keep this first page printed for your records.
+
+\end{abstract}
+
+\thispagestyle{empty}
+\vspace{1cm}
+NAME: \line(1,0){380}
+\clearpage
+}
+
+
+
+
+\problem{These are some questions related to probability estimation modeling and asymmetric cost modeling. It might be helpful to look back to the review the logistic regression  before doing this problem.}
+
+\begin{enumerate}
+
+\easysubproblem{Graph a canonical ROC and label the axes. In your drawing estimate AUC. Explain very clearly what is measured by the $x$ axis and the $y$ axis.}\spc{7}
+
+\begin{tcolorbox}
+    \begin{center}
+        \begin{tikzpicture}[scale = 4]
+            \draw[<->, thick] (-0.1, 0) -- (1.1, 0);
+            \draw[<->, thick] (0, -0.1) -- (0, 1.1);
+            \draw[dashed, ultra thick] (0,0) -- (1,1);
+            \fill[purple, opacity = 0.25] plot[smooth] coordinates{(0,0) (0.05, 0.3) (0.1, 0.7) (0.2, 0.85) (0.3, 0.9) (0.5, 0.93) (0.7, 0.95) (0.8, 0.97) (0.9, 0.98) (1, 1)} -- (1,0) -- (0,0) -- cycle;
+            \draw[ultra thick, purple] plot[smooth] coordinates{(0,0) (0.05, 0.3) (0.1, 0.7) (0.2, 0.85) (0.3, 0.9) (0.5, 0.93) (0.7, 0.95) (0.8, 0.97) (0.9, 0.98) (1, 1)};
+            \node at (1,0) {$\scalebox{0.7}|$};
+            \node at (1,-0.1) {$1$};
+            \node at (-0.05,-0.05) {$0$};
+            \node[rotate = 90] at (0,1) {$\scalebox{0.7}|$};
+            \node at (-0.07, 1) {$1$};
+            \node at (1.7, 0) {$FPR=1-\text{Specificity}$};
+            \node at (0, 1.2) {$\text{Recall}:=\text{Sensitivity}$};
+            \node at (1.3, 0.5) {$AUC\approx 0.86$};
+        \end{tikzpicture}
+    \end{center}
+    The AUC is pretty accurate\footnote{I generated the curve using a spline, and did a linear approximation of the AUC using trapezoidal areas.}
+    The $x$-axis measures $FPR$ (false positive rate), defined to be $$\frac{\text{False Positives}}{\text{False Positives}+\text{True Negatives}}=\frac{FP}{FP+TN}=\frac{FP}{N}$$
+    This is the rate at which you incorrectly label a negative data point as a positive.\\
+
+    The $y$-axis measures recall (or sensitivity), defined as
+    $$\frac{\text{True Positives}}{\text{False Negatives}+\text{True Positives}}=\frac{TP}{FN+TP}=\frac{TP}{P}$$
+    This is the rate at which you correctly identified a $1$ (how many times you ``recalled" the ones).
+\end{tcolorbox}
+
+\easysubproblem{Pick one point on your ROC curve from the previous question. Explain a situation why you would employ this model.}
+\begin{tcolorbox}
+    \begin{center}
+        \begin{tikzpicture}[scale = 3]
+            \draw[<->, thick] (-0.1, 0) -- (1.1, 0);
+            \draw[<->, thick] (0, -0.1) -- (0, 1.1);
+            \draw[dashed, ultra thick] (0,0) -- (1,1);
+            \fill[purple, opacity = 0.25] plot[smooth] coordinates{(0,0) (0.05, 0.3) (0.1, 0.7) (0.2, 0.85) (0.3, 0.9) (0.5, 0.93) (0.7, 0.95) (0.8, 0.97) (0.9, 0.98) (1, 1)} -- (1,0) -- (0,0) -- cycle;
+            \draw[ultra thick, purple] plot[smooth] coordinates{(0,0) (0.05, 0.3) (0.1, 0.7) (0.2, 0.85) (0.3, 0.9) (0.5, 0.93) (0.7, 0.95) (0.8, 0.97) (0.9, 0.98) (1, 1)};
+            \node at (1,0) {$\scalebox{0.7}|$};
+            \node at (1,-0.1) {$1$};
+            \node at (-0.05,-0.05) {$0$};
+            \node[rotate = 90] at (0,1) {$\scalebox{0.7}|$};
+            \node at (-0.07, 1) {$1$};
+            \fill[red] (0.2, 0.85) circle (1pt);
+            \fill[blue] (0.3, 0.9) circle (1pt);
+            \node at (1.3, 0) {$FPR$};
+            \node at (0, 1.2) {$\text{Recall}$};
+        \end{tikzpicture}
+    \end{center}
+
+    The red point is $(0.2,0.85)$ which is a FPR rate of $20\%$ and a recall rate of $85\%$. The blue has a FPR rate of $30\%$ and a recall rate of $90\%$. You might want to choose the red if you are prioritizing a false positive rate (e.g. if it's costlier to lend someone a loan who will not pay it back). The blue is a better option if you want to recall more positives (e.g. if you want to send people emails to sign up for a credit card). The points are not far off from each other though. If you \textit{really} can't afford to make false positives, then you'd pick a point (a threshold) towards the left. If you'd rather get as many positives as possible, you'd pick somewhere towards the right.
+\end{tcolorbox}
+
+\intermediatesubproblem{Graph a FDR-FOR curve and label the axes. Explain very clearly what is measured by the $x$ axis and the $y$ axis.}
+\begin{tcolorbox}
+    \begin{center}
+        \begin{tikzpicture}[scale = 4]
+            \draw[<->, thick] (-0.1, 0) -- (1.1, 0);
+            \draw[<->, thick] (0, -0.1) -- (0, 1.1);
+            \node at (1.3, 0) {$FDR$};
+            \node at (0, 1.2) {$FOR$};
+            \node at (-0.05, -0.05) {$0$};
+            \draw[thick, magenta] plot[smooth] coordinates{(0.05, 0.8) (0.1,0.6) (0.15, 0.4) (0.18, 0.3) (0.2, 0.2) (0.3, 0.15) (0.4, 0.1) (0.5, 0.08) (0.6, 0.07) (0.7, 0.06) (0.8, 0.04) (0.9,0.02)};
+            \node[rotate = 90] at (0,1) {$\scalebox{0.7}|$};
+            \node at (1,0) {$\scalebox{0.7}|$};
+            \node at (1,-0.1) {$1$};
+            \node at (-0.07, 1) {$1$};
+        \end{tikzpicture}
+    \end{center}
+    Note: the curve would realistically fluctuate at the tails (which I believe we saw in class), since the predicted positive $(PP)$ and predicted negative $(PN)$ values would get smaller, causing instability at the tails. Also, a competent model would be bounded within a rectangle with opposite vertices at the origin and $\left(\frac{N}{n},\frac{P}{n}\right)$ (see problem 1(e)).
+\end{tcolorbox}
+
+\easysubproblem{Pick one point on your FDR-FOR curve from the previous question. Explain a situation why you would employ this model.}
+
+\begin{tcolorbox}
+    \begin{center}
+        \begin{tikzpicture}[scale = 4]
+            \draw[<->, thick] (-0.1, 0) -- (1.1, 0);
+            \draw[<->, thick] (0, -0.1) -- (0, 1.1);
+            \node at (1.3, 0) {$FDR$};
+            \node at (0, 1.2) {$FOR$};
+            \node at (-0.05, -0.05) {$0$};
+            \draw[thick, magenta] plot[smooth] coordinates{(0.05, 0.8) (0.1,0.6) (0.15, 0.4) (0.18, 0.3) (0.2, 0.2) (0.3, 0.15) (0.4, 0.1) (0.5, 0.08) (0.6, 0.07) (0.7, 0.06) (0.8, 0.04) (0.9,0.02)};
+            \node[rotate = 90] at (0,1) {$\scalebox{0.7}|$};
+            \node at (1,0) {$\scalebox{0.7}|$};
+            \node at (1,-0.1) {$1$};
+            \node at (-0.07, 1) {$1$};
+            \fill[red] (0.18,0.3) circle (0.7pt);
+            \fill[blue] (0.3,0.15) circle (0.7pt);
+        \end{tikzpicture}
+    \end{center}
+    The red point is at $(0.18, 0.3)$ and the blue point is at $(0.3,0.15)$. The blue point is better if you don't want to misclassify a positive as a negative (e.g. if for some reason the Russian army wanted to assign probabilities that their soldiers are British spies...you wouldn't want to let a spy under your radar). The red point is better if you don't want to misclassify a negative as a positive (e.g. for COVID testing in 2021, a person would have to quarantine for a couple of weeks unnecessarily...although you probably wouldn't care since it's costlier to let a sick person not quarantine, so bad example).
+\end{tcolorbox}
+
+\hardsubproblem{[MA] The line of random guessing on the ROC curve is the diagonal line with slope one extending from the origin. What is the corresponding line of random guessing in the FDR-FOR curve? This is not easy...}
+\begin{tcolorbox}
+    Suppose you have a collection of $n$ data points, $P$ of which are positives and $N=1-P$ of which are negatives. Suppose each data point's probability of being a positive $(\mathbb{P}(\bm{x}_i=1))$ is drawn randomly from a standard uniform distribution.\\
+    
+    Now consider different models $\indic{\hat{p}\ge p_{th}}$ with different probability threshold values. What would the $FDR$-$FOR$ curve look like?\\
+
+    The number of predicted negatives $(PN)$ would be $$n\times \mathbb{P}(\hat{p}<p_{th})=n\times\int_{0}^{p_{th}}1\,dx=n\times p_{th}$$ 
+    The number of predicted positives $(PP)$ is the above's complement, $n\times(1-p_{th})$.\\
+
+    Now consider what happens to the number of false positives $(FP)$ and false negatives $(FN)$. Consider the $P$ positives. How many will be incorrectly labeled as negatives on average? That would be $$P\times \mathbb{P}(\hat{p}<p_{th})=P\times p_{th}$$
+    And for the false positives, it would be $$N\times (1-p_{th})$$
+    Now we look at $FDR$ and $FOR$:
+    $$\mathbb{E}[FDR]=\frac{N\times (1-p_{th})}{n\times(1-p_{th})}=\frac{N}{n}$$
+    Similarly, $$\mathbb{E}[FOR]=\frac{P\times p_{th}}{n\times p_{th}}=\frac{P}{n}$$
+    So the expected $FDR$ and $FOR$ values are independent of the threshold value. We actually get a point instead of a line, namely $$\boxed{\left(\frac{N}{n},\frac{P}{n}\right)}$$
+\end{tcolorbox}
+\end{enumerate}
+
+
+
+\problem{These are some questions related to bias-variance decomposition. Assume the two assumptions from the notes about the random variable model that produces the $\delta$ values, the error due to ignorance.}
+
+\begin{enumerate}
+\easysubproblem{Write down (do not derive) the decomposition of MSE for a given $\x_*$ where $\mathbb{D}$ is assumed fixed but the response associated with $\x_*$ is assumed random.}\spc{1}
+
+\begin{tcolorbox}
+    $$MSE=\sigma^2+(\text{Bias}[g(\bm{x}_*)])^2$$
+\end{tcolorbox}
+
+\easysubproblem{Write down (do not derive) the decomposition of MSE for a given $\x_*$ where the responses in $\mathbb{D}$ is random but the $\X$ matrix is assumed fixed and the response associated with $\x_*$ is assumed random like previously.}
+
+\begin{tcolorbox}
+    $$MSE=\sigma^2+(\text{Bias}[G(\bm{x}_*)])^2+\mathbb{V}\text{ar}[G(\bm{x}_*)]$$
+\end{tcolorbox}
+
+\easysubproblem{Write down (do not derive) the decomposition of MSE for general predictions of a phenomenon where all quantities are considered random.}
+
+\begin{tcolorbox}
+    $$MSE=\sigma^2+\mathbb{E}_{\vec{X}}[(\text{Bias}[G(\bm{x}_*)])^2]+\mathbb{E}_{\vec{X}}[\mathbb{V}\text{ar}[G(\bm{x}_*)]]$$
+\end{tcolorbox}
+
+\hardsubproblem{Why is it in (a) there is only a \qu{bias} but no \qu{variance} term? Why did the additional source of randomness in (b) spawn the variance term, a new source of error?}\vspace{-2ex}
+\begin{tcolorbox}
+    The bias term must be there to begin with because it represents the difference between $f$ and $g$, which will always be there. As for the variance term, recall the algorithm $$g=\mathcal{A}(\mathbb{D}, \mathcal{H})=\mathcal{A}(<X,\bm{y}>,\mathcal{H})$$
+    The model is a function of the data and the hypothesis class. In the first scenario, the dataset is fixed, both the matrix and the response vector. Thus $g$ will always be the same for that particular dataset. That is, the variance \textit{is} zero. But once randomness is introduced in the response vector, the model itself becomes a random variable as a function of the response:
+    $$G=\mathcal{A}(<X,\bm{Y}>, \mathcal{H})$$
+    Thus there will be inherent variance in the model.
+\end{tcolorbox}
+
+\intermediatesubproblem{A high bias / low variance algorithm is underfit or overfit?}
+\begin{tcolorbox}
+    Generally underfit. The high bias means the difference between $f$ and $g$ will be high, corresponding to worse predictions. As for low variance, the model will generally spew out very similar models across different $\mathbb{D}$'s, so it'll give the same overly simple model each time.
+\end{tcolorbox}
+
+\intermediatesubproblem{A low bias / high variance algorithm is underfit or overfit?}
+\begin{tcolorbox}
+    Generally overfit. A low bias corresponds to a very flexible $g$, which can more easily fit the data (e.g. trees). Therefore, if you train it on different $\mathbb{D}$'s, it will spew out wildly different, highly contorted models each time as it tries to perfectly fit the new noise.
+\end{tcolorbox}
+
+\intermediatesubproblem{Explain why bagging reduces MSE for \qu{free} regardless of the algorithm employed.}
+
+\begin{tcolorbox}
+    If we look at the $MSE$ for bagging:
+    \begin{align*}
+    MSE &= \sigma^2 + \mathbb{E}[\text{Bias}[G(\boldsymbol{x}_*)]^2] + \mathbb{E} \left[ \mathbb{V}\text{ar}[G(\boldsymbol{x}_*)] \cdot \rho + \frac{\mathbb{V}\text{ar}[G(\bm{x}_*)] \cdot (1 - \rho)}{M} \right]\\
+    &=\sigma^2+ \mathbb{E}[\text{Bias}[G(\boldsymbol{x}_*)]^2] +\rho\mathbb{E}[\mathbb{V}\text{ar}[G(\bm{x}_*)]]+\frac{1-\rho}{M}\mathbb{V}\text{ar}[G(\bm{x}_*)]
+    \end{align*}
+    As we increase $M$ (the number of models we are fitting as we bootstrap), the last variance term drives down, which reduces the overall $MSE$. This is ``free" because we don't need new observations to reduce $MSE$; the only new thing we are doing is bootstrapping, which would only cost computational power (which is not a problem in many cases...)
+\end{tcolorbox}
+
+\intermediatesubproblem{Explain why RF reduces MSE atop bagging $M$ trees and specifically mention the target that it attacks in the MSE decomposition formula and why it's able to reduce that target.}
+
+\begin{tcolorbox}
+    RF aims to drive down $\rho$, the correlation term representing how much the models correlate with one another. Now that we are randomly selecting features to fit on, the models will be more different from one another, bringing $\rho$ closer to $0$ (it takes values between 0 and 1). Thus the following terms is driven down, driving down the $MSE$ with it:
+    $$\rho\mathbb{E}[\mathbb{V}\text{ar}[G(\bm{x}_*)]]$$
+\end{tcolorbox}
+
+\hardsubproblem{When can RF lose to bagging $M$ trees? Hint: think hyperparameter choice.}
+\begin{tcolorbox}
+    If $m_{\text{try}}$ were really small, the trees would generally underfit which might overcome the small gain by reducing $\rho$. But more importantly, if you have a few strong predictors amongst many weaker ones, then RF might miss those strong predictors at each split, whereas bagging will always account for them. The issue becomes more pronounced as the ratio of strong-to-weak features decreases, as well as when $m_{\text{try}}$ decreases.
+\end{tcolorbox}
+\end{enumerate}
+
+
+
+%\problem{These are some questions related to correlation-causation and interpretation of OLS coefficients.}
+%
+%\begin{enumerate}
+%\easysubproblem{Consider a fitted OLS model for y with features $x_1$, $x_2$, \ldots, $x_p$. Provide the most correct interpretation of the quantity $b_1$ you can.}\spc{6}
+%
+%
+%\easysubproblem{If $x$ and $y$ are correlated but their relationship isn't causal, draw a diagram below that includes $z$.}\spc{6}
+%
+%\easysubproblem{To show that $x$ is causal for $y$, what specifically has to be demonstrated? Answer with a couple of sentences.}\spc{4}
+%
+%\intermediatesubproblem{If we fit a model for y using $x_1$, $x_2$, \ldots, $x_7$, provide an example real-world illustration of the causal diagram for $y$ including the $z_1$, $z_2$, $z_3$.}\spc{5}
+%
+%
+%\end{enumerate}
+%
+%
+\problem{These are some questions related to missingness.}
+
+\begin{enumerate}
+\easysubproblem{[MA] What are the three missing data mechanisms? Provide an example when each occurs (i.e., a real world situation). We didn't really cover this in class so I'm making it a MA question only. This concept will NOT be on the exam.}
+
+\begin{tcolorbox}
+    \begin{enumerate}
+    \item[(1)] \textbf{Missing Completely at Random (MCAR)}
+    For this mechanism, the probability that a data point is missing is completely independent of any data values, whether observed or unobserved. Mathematically, the missingness indicator in our missingness matrix $M_{ij}$ is the outcome of a purely random natural process (e.g., a Bernoulli random variable). 
+    
+    \underline{Example:} Someone was sent to collect data on an individual but simply forgot to collect data about some feature $x_{\bullet j}$
+
+    \item[(2)] \textbf{Missing at Random (MAR)}: This one is a bit more systematic. Here, the missingness $P(M_{ij})$ depends on the values we \textit{did} observe ($\boldsymbol{x}_{i,-j}$), but not on the values that are actually missing. 
+    
+    \underline{Example:} If you're collecting data on income and there are teenagers taking the survey, they may not have an income and so the data would be missing.
+
+    \item[(3)] \textbf{Not Missing at Random (NMAR)} 
+    This is the messiest scenario. The probability of missingness depends on the missing value itself ($\boldsymbol{x}_{i,j}$) or some other unknown features ($\vec{U}$). Essentially, the data is missing \textit{because} of the value that should have been there. 
+    
+    \underline{Example:} People with huge, unreported incomes skipped the "Total Income" question to avoid a paper trail. The value is missing \textit{because} of the value, not necessarily because of other factors.
+\end{enumerate}
+\end{tcolorbox}
+
+\easysubproblem{Why is listwise-deletion a \textit{terrible} idea to employ in your $\mathbb{D}$ when doing supervised learning?}
+\begin{tcolorbox}
+    Two-fold: you're increasing estimation error by decreasing $n$, and it's also possible that the missingness \textit{itself} is informative (e.g. the case of predicting gang activity based on transcripts - if it's missing, the kid never goes to school!)
+\end{tcolorbox}
+
+\easysubproblem{Why is it good practice to augment $\mathbb{D}$ to include missingness dummies? In other words, why would this increase oos predictive accuracy?}
+\begin{tcolorbox}
+    Because again, missingness can be informative. You might be deleting a whole region of the feature space $\mathcal{X}$ because certain people may be more likely to have certain kinds of missing data. Thus we augment the $M$ matrix to tell us which features are missing and for who. That can increase predictive power.
+\end{tcolorbox}
+
+\easysubproblem{To impute missing values in $\mathbb{D}$, what is a good default strategy and why?}
+\begin{tcolorbox}
+    Begin with imputing the missing values with the column averages, and then use the missForest algorithm to continue predicting for those values until the algorithm converges.
+\end{tcolorbox}
+
+\end{enumerate}
+%
+%\problem{These are some questions related to lasso, ridge and the elastic net.}
+%
+%\begin{enumerate}
+%\easysubproblem{Write down the objective function to be minimized for ridge. Use $\lambda$ as the hyperparameter.}\spc{2}
+%
+%\easysubproblem{Write down the objective function to be minimized for lasso. Use $\lambda$ as the hyperparameter.}\spc{3}
+%
+%\easysubproblem{We spoke in class about when ridge and lasso are employed. Based on this discussion, why should we restrict $\lambda > 0$?}\spc{3}
+%
+%\intermediatesubproblem{Why is lasso sometimes used a preprocessing step to remove variables that likely are not important in predicting the response?}\spc{3}
+%
+%
+%\easysubproblem{Assume $\X$ is orthonormal. One can derive $\b_{\text{lasso}}$ in closed form. Copy the answer from the wikipedia page. Compare $\b_{\text{lasso}}$ to $\b_{\text{OLS}}$.}\spc{8}
+%
+%\intermediatesubproblem{Write down the objective function to be minimized for the elastic net. Use $\alpha$ and $\lambda$ as the hyperparameters.}\spc{3}
+%
+%\easysubproblem{We spoke in class about the concept of the elastic net. Based on this discussion, why should we restrict $\alpha \in (0, 1)$?}\spc{3}
+%
+%\end{enumerate}
+
+\problem{These are some questions related to gradient boosting. The final gradient boosted model after $M$ iterations is denoted $G_M$ which can be written in a number of equivalent ways (see below). The $g_t$'s denote constituent models and the $G_t$'s denote partial sums of the constituent models up to iteration number $t$. The constituent models are \qu{steps in functional steps} which have a step size $\eta$ and a direction component denoted $\tilde{g}_t$. The directional component is the base learner $\mathcal{A}$ fit to the negative gradient of the objective function $L$ which measures how close the current predictions are to the real values of the responses:
+
+\beqn
+G_M &=& G_{M-1} + g_M \\
+&=& g_0 + g_1 + \ldots + g_M \\
+&=& g_0 + \eta \tilde{g}_1 + \ldots + \eta \tilde{g}_M \\
+&=& g_0 + \eta \mathcal{A}\parens{\left<\X, -\nabla L(\y, \yhat_1)\right>, \mathcal{H}} + \ldots + \eta \mathcal{A}\parens{\left<\X, -\nabla L(\y, \yhat_M)\right>, \mathcal{H}} \\
+&=& g_0 + \eta \mathcal{A}\parens{\left<\X, -\nabla L(\y, g_1(\X))\right>, \mathcal{H}} + \ldots + \eta \mathcal{A}\parens{\left<\X, -\nabla L(\y, g_M(\X))\right>, \mathcal{H}} 
+\eeqn}
+
+\begin{enumerate}
+\easysubproblem{From a perspective of only multivariable calculus, explain gradient descent and why it's a good idea to find the minimum inputs for an objective function $L$ (in English).}
+
+\begin{tcolorbox}
+    Gradient descent just tells you which direction to move in for the steepest ascent (and its negative tells you the direction of steepest \textit{de}scent). It's defined as $$\nabla f=\begin{bmatrix}
+        \frac{\partial f}{\partial x_1}\\
+        \frac{\partial f}{\partial x_2}\\
+        \vdots\\
+        \frac{\partial f}{\partial x_n}
+    \end{bmatrix}$$
+    So if you follow $-\nabla f$, you'll be following the locally fastest path to the minimum. Your steps are determined by $\eta$, which tell you how far along the path of that gradient to go. Then you recompute the gradient, follow the path scaled by $\eta$... 
+
+    You would use this to find the minimum of $L(\bm{y},\hat{\bm{y}})$, which is our goal in machine learning. We want to minimize errors so we can predict well in the future (with all the caveats we discussed throughout the semester...)
+\end{tcolorbox}
+
+\easysubproblem{Write the mathematical steps of gradient boosting for supervised learning below. Use $L$ for the objective function to keep the procedure general. Use notation found in the problem header. 
+}
+\begin{tcolorbox}
+    \begin{enumerate}
+        \item[(1)] Start with $G_0:=g_0$ (usually the null model).
+        \item[(2)] Run $$\mathcal{A}(\langle X,-\nabla L(\bm{y},\hat{\bm{y_0}})\rangle, \mathcal{H})$$ 
+        That is, replace the response vector in $\mathbb{D}$ with the negative gradient of the loss function of $\bm{y}$ and $\hat{\bm{y}}_0$, and predict under the hypothesis class.
+        \item[(3)] Set $g_1$ to be $\eta$ (the step size) times the above.
+        \item[(4)] Compute the better approximation $G_1:=g_0+g_1$.
+        \item[(5)] Compute a second approximation $$G_2:=G_1+\eta\mathcal{A}(\langle X,-\nabla L(\bm{y},\hat{\bm{y}}_1)\rangle,\mathcal{H})$$ $$\vdots$$
+        \item[{\footnotesize($m+3$)}] Compute the $m$th approximation $$G_m:=G_{m-1}+\eta\mathcal{A}(\langle X,-\nabla L(\bm{y},\hat{\bm{y}}_{m-1})\rangle)$$
+    \end{enumerate}
+\end{tcolorbox}
+
+\easysubproblem{For regression, what is $g_0(\x)$?}\spc{1}
+\easysubproblem{For probability estimation for binary response, what is $g_0(\x)$?}
+\begin{tcolorbox}
+    $$g_0=\bar{\bm{y}}$$
+\end{tcolorbox}
+
+\intermediatesubproblem{What are all the hyperparameters of gradient boosting? There are more than just two.}
+\begin{tcolorbox}
+    $$g_0=\text{mode}[\bm{y}]$$
+\end{tcolorbox}
+
+\easysubproblem{For regression, rederive the negative gradient of the objective function $L$.}
+\begin{tcolorbox}
+    We first define $$L(\bm{y},\hat{\bm{y}})=SSE:=\frac{1}{n}\sum_{i=1}^n(y_i-\hat{y}_i)^2$$
+    And so the negative gradient is 
+    \begin{align*}
+        -\nabla L(\bm{y},\hat{\bm{y}})=-\begin{bmatrix}
+            \frac{\partial f}{\partial \hat{y}_1}\\
+            \frac{\partial f}{\partial \hat{y}_2}\\
+            \vdots\\
+            \frac{\partial f}{\partial \hat{y}_n}
+        \end{bmatrix}=-\begin{bmatrix}
+            -2(y_1-\hat{y_1})\\
+            -2(y_2-\hat{y_2})\\
+            \vdots\\
+            -2(y_n-\hat{y_n})
+        \end{bmatrix}=\begin{bmatrix}
+            2(y_1-\hat{y_1})\\
+            2(y_2-\hat{y_2})\\
+            \vdots\\
+            2(y_n-\hat{y_n})
+        \end{bmatrix}=2(\bm{y}-\hat{\bm{y}})=2\bm{e}
+    \end{align*}
+\end{tcolorbox}
+
+\easysubproblem{For probability estimation for binary response, rederive the negative gradient of the objective function $L$.}
+\begin{tcolorbox}
+    We use the likelihood function $$P(\bm{y},\hat{\bm{p}})=\prod_{i=1}^n\hat{p}_i^{y_i}(1-\hat{p}_i)^{1-y_i}$$
+    with $$\hat{p}_i=\phi(\hat{y_i})=\frac{e^{\hat{y}_i}}{1+e^{\hat{y}_i}}$$
+    Substituting,
+    \begin{align*}
+        P(\bm{y},\hat{\bm{p}}) &= \prod_{i=1}^n\left(\frac{e^{\hat{y}_i}}{1+e^{\hat{y_i}}}\right)^{\hat{y}_i}\cdot\left(\frac{1}{1+e^{\hat{y}_i}}\right)^{1-y_i}\\
+        &=\prod_{i=1}^n\frac{e^{y_i\hat{y}_i}}{1+e^{\hat{y}_i}}\\
+        &=P(\bm{y},\hat{\bm{y}})
+    \end{align*}
+    And since the logistic function is monotonically increasing, so is its natural log, which in MLE we maximize as it's easier:
+    \begin{align*}
+        L(\bm{y},\hat{\bm{y}}) &=\ln{(P(\bm{y},\hat{\bm{y}}))}\\
+        &=\ln\left(\prod_{i=1}^n\frac{e^{y_i\hat{y}_i}}{1+e^{\hat{y}_i}}\right)\\
+        &=\sum_{i=1}^n\ln\left(\frac{e^{y_i\hat{y}_i}}{1+e^{\hat{y}_i}}\right)\\
+        &=\sum_{i=1}^n(y_i\hat{y}_i-\ln(1+e^{\hat{y}_i}))
+    \end{align*}
+    And finally, we compute the negative gradient:
+    $$-\nabla L = -\begin{bmatrix}
+        \frac{\partial L}{\partial \hat{y}_1}\\
+        \frac{\partial L}{\partial \hat{y}_2}\\
+        \vdots\\
+        \frac{\partial L}{\partial \hat{y}_n}
+    \end{bmatrix} = \begin{bmatrix}
+        y-\frac{e^{\hat{y}_1}}{1+e^{\hat{y}_1}}\\
+        y-\frac{e^{\hat{y}_2}}{1+e^{\hat{y}_2}}\\
+        \vdots\\
+        y-\frac{e^{\hat{y}_n}}{1+e^{\hat{y}_n}}
+    \end{bmatrix}=\bm{y}-\hat{\bm{p}}=\bm{e}$$
+    which is quite nice!
+\end{tcolorbox}
+
+\hardsubproblem{For probability estimation for binary response scenarios, what is the unit of the output $G_M(\x_\star)$?}
+
+\begin{tcolorbox}
+    Log-odds. We know this because the model is optimizing the logistic loss, and the prediction is linked to probabilities through the logistic function.
+\end{tcolorbox}
+
+\easysubproblem{For the base learner algorithm $\mathcal{A}$, why is it a good idea to use shallow CART (which is the recommended default)?}
+\begin{tcolorbox}
+    There are two main reasons. First, shallow trees are computationally efficient; they are much faster and cheaper to fit. Second, they help prevent overfitting. If each boosting iteration fit a very complex tree, the model would become overly complex very quickly and could begin fitting noise in the residuals. A subtler point is that boosting works best with weak learners that individually have relatively low variance. The ensemble (cool little word I recently learned) then reduces bias by combining many such learners. Lastly, shallow trees are often more interpretable because limited depth restricts the complexity of interactions they can model.
+    \end{tcolorbox}
+
+\hardsubproblem{For the base learner algorithm $\mathcal{A}$, why is it a bad idea to use deep CART?}
+\begin{tcolorbox}
+    Pretty much the opposite of the previous answer? I think I lumped both into one answer.
+\end{tcolorbox}
+
+\hardsubproblem{For the base learner algorithm $\mathcal{A}$, why is it a bad idea to use OLS for regression (or logistic regression for probability estimation for binary response)?}
+\begin{tcolorbox}
+    I think we actually answered this question in a slightly different form in Homework 2. OLS is already a residual minimizer. So once you fit OLS once, you already have the global minimum of the loss function. Every model iteration after that will be a zero. But also, if we are adding lines...we will still get a line in the end! So boosting with OLS doesn't make sense. Logistic regression suffers a similar problem (already a strong global parametric model), but boosting doesn't immediately collapse. It just makes very slow improvements after the first iteration.
+\end{tcolorbox}
+
+\hardsubproblem{If $M$ is very, very large, what is the risk in using gradient boosting even using shallow CART as the base learner (the recommended default)?}
+\begin{tcolorbox}
+    Overfitting! If you keep fitting and fitting and fitting...you'll end up memorizing the data.
+\end{tcolorbox}
+
+\hardsubproblem{If $\eta$ is very, very large but $M$ reasonably correctly chosen, what is the risk in using gradient boosting even using shallow CART as the base learner (the recommended default)?}
+
+\begin{tcolorbox}
+    You'll dance around the minimum without actually reaching it (or at least not quickly enough). It's easiest to see this with a simple parabola, for example.
+\end{tcolorbox}
+
+\end{enumerate}
+
+
+
+
+\end{document}
+
+
+
+
+
+

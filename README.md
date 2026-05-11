@@ -4,7 +4,8 @@ My work for MATH 342W (Spring 2026).
 ## Theory Homeworks:
 Homework 1, due 2/07 ([view](https://github.com/rowidazaid/QC_MATH_342/tree/main/homeworks/hw01)).<br>
 Homework 2, due 2/22 ([view](https://github.com/rowidazaid/QC_MATH_342/tree/main/homeworks/hw02)).<br>
-Homework 3, due 3/15 ([view](https://github.com/rowidazaid/QC_MATH_342/tree/main/homeworks/hw03)).
+Homework 3, due 3/15 ([view](https://github.com/rowidazaid/QC_MATH_342/tree/main/homeworks/hw03)).<br>
+Homework 5, due 5/10 ([view](https://github.com/rowidazaid/QC_MATH_342/tree/main/homeworks/hw05)).
 
 ## Lab Homeworks:
 Lab01, due 2/01 ([view](https://github.com/rowidazaid/QC_MATH_342/blob/main/labs/lab01.Rmd)).<br>
