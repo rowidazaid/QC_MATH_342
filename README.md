@@ -21,4 +21,5 @@ Lab10, due 5/03 ([view](https://github.com/rowidazaid/QC_MATH_342/blob/main/labs
 
 ## Modeling Essay:
 Preassignment, due 3/17 ([view](https://github.com/rowidazaid/QC_MATH_342/blob/main/modeling_paper/MATH_342W_Preassignment.pdf)). <br>
-First Draft, due 4/1  ([view](https://github.com/rowidazaid/QC_MATH_342/blob/main/modeling_paper/MATH_342W_Modeling_Draft)).
+First Draft, due 4/1  ([view](https://github.com/rowidazaid/QC_MATH_342/blob/main/modeling_paper/MATH_342W_Modeling_Draft)). <br>
+Final Draft, due 5/13 ([view](https://github.com/rowidazaid/QC_MATH_342/blob/main/modeling_paper/final_essay))
