@@ -1,0 +1,723 @@
+\documentclass[12pt]{article}
+
+\include{preamble}
+\setlength{\fboxrule}{1.5pt}
+
+\newtoggle{professormode}
+
+
+
+\title{MATH 342W / 642 / RM 742 Spring \the\year~ HW \#4}
+
+\author{Rowida Zaid}
+
+\iftoggle{professormode}{
+\date{Due at the date on the homepage \\ \vspace{0.5cm} \small (this document last updated \currenttime~on \today)}
+}
+
+\renewcommand{\abstractname}{Instructions and Philosophy}
+
+\begin{document}
+\maketitle
+
+\iftoggle{professormode}{
+\begin{abstract}
+The path to success in this class is to do many problems. Unlike other courses, exclusively doing reading(s) will not help. Coming to lecture is akin to watching workout videos; thinking about and solving problems on your own is the actual ``working out.''  Feel free to \qu{work out} with others; \textbf{I want you to work on this in groups.}
+
+Reading is still \textit{required}. You should be googling and reading about all the concepts introduced in class online. This is your responsibility to supplement in-class with your own readings.
+
+The problems below are color coded: \ingreen{green} problems are considered \textit{easy} and marked \qu{[easy]}; \inorange{yellow} problems are considered \textit{intermediate} and marked \qu{[harder]}, \inred{red} problems are considered \textit{difficult} and marked \qu{[difficult]} and \inpurple{purple} problems are extra credit. The \textit{easy} problems are intended to be ``giveaways'' if you went to class. Do as much as you can of the others; I expect you to at least attempt the \textit{difficult} problems. 
+
+This homework is worth 100 points but the point distribution will not be determined until after the due date. See syllabus for the policy on late homework.
+
+Up to 7 points are given as a bonus if the homework is typed using \LaTeX. Links to instaling \LaTeX~and program for compiling \LaTeX~is found on the syllabus. You are encouraged to use \url{overleaf.com}. If you are handing in homework this way, read the comments in the code; there are two lines to comment out and you should replace my name with yours and write your section. The easiest way to use overleaf is to copy the raw text from hwxx.tex and preamble.tex into two new overleaf tex files with the same name. If you are asked to make drawings, you can take a picture of your handwritten drawing and insert them as figures or leave space using the \qu{$\backslash$vspace} command and draw them in after printing or attach them stapled.
+
+The document is available with spaces for you to write your answers. If not using \LaTeX, print this document and write in your answers. I do not accept homeworks which are \textit{not} on this printout. Keep this first page printed for your records.
+
+\end{abstract}
+
+\thispagestyle{empty}
+\vspace{1cm}
+NAME: \line(1,0){380}
+\clearpage
+}
+
+
+\problem{These are questions about Silver's book, chapters 7--11. You can skim chapter 10 as it is not so relevant for the class. For all parts in this question, answer using notation from class (i.e. $t ,f, g, h^*, \delta, \epsilon, e, t, z_1, \ldots, z_t, \mathbb{D}, \mathcal{H}, \mathcal{A}, \mathcal{X}, \mathcal{Y}, X, y, n, p, x_{\cdot 1}, \ldots, x_{\cdot p}$, $x_{1 \cdot}, \ldots, x_{n \cdot}$, etc.) as well as in-class concepts (e.g. simulation, validation, overfitting, etc) and also we now have $f_{pr}, h^*_{pr}, g_{pr}, p_{th}$, etc from probabilistic classification as well as different types of validation schemes).
+
+Note: I will not ask questions in this assignment about Bayesian calculations and modeling (a large chunk of Chapters 8 and 10) as this is the subject of Math 341/343. We also won't cover chapters 12-13 and the conclusion on the homework.}
+
+
+\begin{enumerate}
+
+\easysubproblem{Why are flu fatalities hard to predict? Which type of error is most dominant in the models?}\spc{1}
+
+\begin{tcolorbox}
+    The book mentions the issue of both underreporting (i.e. false negatives) and overreporting (i.e. false positive) cases of H1N1 in the early days of the epi/pandemic. It is generally hard to understand the nature of a disease, both from an epidemiological and biological standpoint, before it has run its course. The errors we find can thus be attributed to ignorance, maybe somewhat of estimation.
+\end{tcolorbox}
+
+\easysubproblem{In what context does Silver define extrapolation and what term did he use? Why does his terminology conflict with our terminology?}
+
+\begin{tcolorbox}
+    He uses the term in the context of horse manure (which a writer in the Times of London predicted would cover the streets...9 feet deep), population growth, and the number of AIDs cases. What he called extrapolation is what we call non-stationarity, which is an assumption that our predictions will not hold across time. Extrapolation, in our terms, is predicting outside of $\text{Range}[X]$. The two concepts are only the same if the range you are talking about is a subset of time. Otherwise, we'd be talking about different concepts.
+\end{tcolorbox}
+
+\easysubproblem{Give a couple examples of extraordinary prediction failures (by vey famous people who were considered heavy-hitting experts of their time) that were due to reckless extrapolations.}\spc{1}
+
+\begin{tcolorbox}
+    The book mentions an English economist named Sir William Petty who predicted that the population growth would remain low like it was in the seventeenth century, amounting to a prediction of 700 million people in 2012. I wouldn't say it was a reckless extrapolation, but it didn't take into account the Industrial Revolution that would happen a century later. Another example in the other direction is the prediction made by Anne and Paul Ehrlich, who said that hundreds of millions of people would die of starvation in the 1970s due to a population boom...because of the ``free-love" era of the 1960s. Now that is a more reckless extrapolation.
+\end{tcolorbox}
+
+\easysubproblem{Using the notation from class, define \qu{self-fulfilling prophecy} and \qu{self-canceling prediction}.}
+
+\begin{tcolorbox}
+    For both self-fulfilling prophecies and self-canceling predictions, a $z_i$ could be $g(x_1,\cdots,x_p)$. That is, $$y=t(z_1,\cdots,g(x_1,x_2,\cdots,x_p),\cdots,z_p)$$
+    But for a self-fulfilling prophecy, the $t$ function becomes more like the $g$. For a self-canceling prophecy, it is the opposite; the $t$ strays away from the $g$.
+\end{tcolorbox}
+
+\easysubproblem{Is the SIR model of infectious disease under or overfit? Why?}
+
+\begin{tcolorbox}
+    Most definitely underfit. The model (which bins people into ``susceptible" to disease, ``infectious" (being infected by it), and ``recovered" (or deceased)) is a massive oversimplification of reality.
+\end{tcolorbox}
+
+\easysubproblem{What did the famous mathematician Norbert Weiner mean by \qu{the best model of a cat is a cat}?}
+
+\begin{tcolorbox}
+    He meant that any model is an oversimplification of reality, akin to the quote by George Box (which we've beaten to death at this point...). The only thing that will tell us about reality is reality itself.
+\end{tcolorbox}
+
+\easysubproblem{Not in the book but about Norbert Weiner. From Wikipedia: 
+
+\begin{quote}
+Norbert Wiener is credited as being one of the first to theorize that all intelligent behavior was the result of feedback mechanisms, that could possibly be simulated by machines and was an important early step towards the development of modern artificial intelligence.
+\end{quote}
+
+What do we mean by \qu{feedback mechanisms} in the context of this class?}
+
+\begin{tcolorbox}
+    I think of this like a nested prediction, where the $\bm{y}$ becomes a feature, which produces a new $\bm{y}$, and so on. Almost like online learning, where we have data, learn, take in new data, learn, etc. but each time we get data, we look at historical data \textit{including} the $y$'s.
+\end{tcolorbox}
+
+\easysubproblem{I'm not going to both asking about the bet that gave Bob Voulgaris his start. But what gives Voulgaris an edge (p239)? Frame it in terms of the concepts in this class.}\spc{1}
+
+\begin{tcolorbox}
+    His predictions are (subliminally) probability estimations. He doesn't literally construct likelihoods and predict probabilities. But he does think \textit{probabilistically}, which reminds me of a previous chapter where Silver mentions how foxes tend not to think in binary terms (i.e. $\mathcal{Y}=\{0,1\}$), but instead in the space of $\hat{\mathcal{P}}=[0,1]$. 
+\end{tcolorbox}
+
+\easysubproblem{Why do you think a lot of science is not reproducible?}
+
+\begin{tcolorbox}
+    Because they observe a particular, fixed $\mathbb{D}$, which is not the universe. Firstly, what they observed may not work under all conditions, which can be an honest mistake because we cannot predict which conditions are necessary for a response to happen (accidental non-stationarity). Secondly, there may be errors in what they observed, and even more errors in how they interpreted it (bias). Thankfully mathematics does not suffer from this problem :)
+\end{tcolorbox}
+
+\easysubproblem{Why do you think Fisher did not believe that smoking causes lung cancer?}
+
+\begin{tcolorbox}
+    I honestly think the biggest reason was that he was a smoker himself. It's just hard to let go of such a bias. Of course if he really was being paid...then that. Or if Fisher was being honest, then it could just be his strict standards of statistical methods.
+\end{tcolorbox}
+
+\easysubproblem{Is the world moving more in the direction of Fisher's Frequentism or Bayesianism?}
+
+\begin{tcolorbox}
+    Just to briefly explain the difference: Frequentists believe probability is simply the long-run frequency of an event happening. There is a fixed, objective "truth" or parameter out there, and we just gather data to test it. As for Bayesianism, probability isn't just about long-run frequencies. It’s a measure of our belief or uncertainty about the world. You never know the absolute truth, but you can get closer to it. 
+
+    Silver favored Bayesianism and suggests that we are (or at least should be) moving in that direction. Partially, this is for a psychological reason. Bayesianism forces you to think about your own subjective biases. However, practically, the shift is necessary because of the "Big Data" era. Frequentist tools look for statistical anomalies, meaning if you have a massive dataset, you will inevitably find meaningless correlations (the "noise"). While I think traditional scientific literature is still heavily basing its predictions on Frequentism (like $p$-values), the modern predictive world (especially with AI) is moving firmly in the direction of Bayesianism to filter out that noise.
+\end{tcolorbox}
+
+\easysubproblem{How did Kasparov defeat Deep Blue? Can you put this into the context of over and underfitting?}
+
+\begin{tcolorbox}
+    I found this section really interesting, as a casual chess player. Deep Blue probably overfit. I prefer the term ``memorized" because it quite literally memorized previous games and assumed Kasparov would play mechanically in the same way. Kasparov of course knew how to win in even unconventional positions, which Deep Blue was not capable of. 
+\end{tcolorbox}
+
+\easysubproblem{Why was Fischer able to make such bold and daring moves?}
+
+\begin{tcolorbox}
+    I'll kind of go my own direction with this answer, because I've read about him a while ago. Firstly, he would prepare for games well in advance, literally spending hours in solitude before his games. So his moves were not chaotic, perhaps like Mikhail Tal's style. Another thing is that he refused to draw games, even in equal positions. He would wait until his opponent suffered from exhaustion to turn the game in his favor.
+
+    But in terms of his actual moves, they were very much grounded in principled chess. I'm also of the opinion that he had a dynamic understanding of the pieces, i.e. didn't view them as static objects but saw the interplay and coordination (the pieces are \textit{alive}). This is exactly why he was able to be so bold and daring: he was perfectly willing to sacrifice static advantages like material or pawn structure if it meant seizing the initiative. His pieces were always supporting each other as one big collective force, so what looked like a dangerous gamble to his opponent was actually a deeply calculated attack.
+\end{tcolorbox}
+
+\easysubproblem{What metric $y$ is Google predicting when it returns search results to you? Why did they choose this metric?}
+
+\begin{tcolorbox}
+    I'll look at this from a more theoretical angle. Ultimately, Google is trying to predict user intent and satisfaction. But human satisfaction is essentially a latent variable since it's too abstract to rigorously measure or define mathematically. So, the literal metric $y$ the algorithm predicts has to be an observable proxy. I'd imagine they are optimizing for something like the conditional probability of a click: $P(\text{click} \mid \text{query}, \text{document})$, likely combined with how long the user actually stays on the page. As for why they chose this, it's because it connects the idea of quantifiable data and that abstract idea of "relevance." People rarely type out the exact, perfect query for what they want. If Google just acted as a strict function mapping exact text strings, the results would often be useless. By training a model to predict the underlying intent (i.e. giving people what they actually meant to ask rather than just what they typed), it solves the user's actual problem.
+\end{tcolorbox}
+
+\easysubproblem{What do we call Google's \qu{theories} in this class? And what do we call \qu{testing} of those theories?}
+
+\begin{tcolorbox}
+    I think the ``theories" are the predictions, $\hat{y}$, and the testing is validation.
+\end{tcolorbox}
+
+\easysubproblem{p315 give some very practical advice for an aspiring data scientist. There are a lot of push-button tools that exist that automatically fit models. What is your edge from taking this class that you have over people who are well-versed in those tools?}
+
+\begin{tcolorbox}
+    Wow I think this is an excellent question. A lot of people think of mathematical theory as a nuisance, maybe even useless, but I most emphatically disagree with that. I think the people who think that will not get very far in modeling, or at least will not be innovators. It's not just the math behind everything; it's the philosophy (which is often revealed by the math). If you can't think philosophically about modeling, I don't think you should be modeling. It might even be an ethically unsafe thing to do. While this class only feels like the tip of the iceberg, I think it's teaching me how to think about modeling as an enterprise and as a philosophy. I mean, this book has given a myriad of examples of ``bad modelers" who could probably use this class.
+\end{tcolorbox}
+
+\easysubproblem{Create your own 2$\times$2 luck-skill matrix (Fig. 10-10) with your own examples (not the ones used in the book).}
+
+\begin{tcolorbox}
+    \textbf{High Skill / Low Luck}: Competitive cup stacking\\
+    \textbf{High Skill / High Luck}: Negotiating with a toddler (this answer was inspired by my niece).\\
+    \textbf{Low Skill / High Luck}: Guessing "C" on every question of a multiple-choice final and passing.\\
+    \textbf{Low Skill / Low Luck}: Winning in Tic-Tac-Toe. Again, inspired by playing games with my niece (if both sides play perfectly, it will always be a tie).
+\end{tcolorbox}
+
+\easysubproblem{[EC] Why do you think Billing's algorithms (and other algorithms like his) are not very good at no-limit hold'em? I can think of a couple reasons why this would be.}
+
+\begin{tcolorbox}
+    I have a couple of thoughts on this, and I think it really comes down to two main mathematical problems. First, just looking at it from a combinatorial perspective, the game tree in No-Limit is practically infinite. In a fixed-limit game, the branching factor is pretty small. You can only fold, call, or raise a set amount. But in No-Limit, a player can bet any variable amount up to their entire stack. The number of possible game states completely explodes, making it impossible for an algorithm to perfectly evaluate every path.\\
+    
+    But more importantly, there's the probability side of it. Algorithms rely on finding a positive Expected Value over the long run. The problem with No-Limit is the "all-in." Because you can risk everything at any moment, the variance is huge. An algorithm might make a mathematically perfect play that has an 80\% chance of winning, but if it hits that 20\% chance of losing, it loses its entire bankroll. It basically gets wiped out by short-term variance before it ever gets to see its long-term mathematical edge actually play out.
+\end{tcolorbox}
+
+\easysubproblem{Do you agree with Silver's description of what makes people successful (pp326-327)? Explain.}
+
+\begin{tcolorbox}
+    Absolutely. This is something I think about a lot actually. \textit{A lot}. For example, I'm of the belief that there are a significant number of people who have the "pure underlying talent required to be a `great mind,'" but for a plethora of reasons don't have their potential realized due to circumstantial variables like educational opportunities.\\
+    
+    I think of Ronald Fisher sometimes. He was visually impaired, so much of his early education was delivered without the use of paper and pen. He supposedly developed geometric/spatial reasoning that probably aided much of his work. He also came from an upper-middle-class family that valued education. Now my bet is that there are some (if not many) mathematicians out there who would have realized the same potential under the same circumstances.\\
+
+    I actually saw a study about this in passing a while ago that perfectly modeled this mathematically. It showed that success doesn't follow a normal distribution; it follows a power law (Pareto Distribution - back to 340!). The reasoning is that extreme influence isn't additive. It requires you to be exceptional in a multiplicative sequence of variables. Raw talent might be normally distributed, but when you multiply that talent by things like geography, timing, health, and socioeconomic status, the resulting curve is a power law. Basically, a zero in any of those circumstantial variables completely zeros out the equation, which mathematically explains why so many brilliant minds go unrealized.
+\end{tcolorbox}
+
+\easysubproblem{Silver brings up an interesting idea on p328. Should we remove humans from the predictive enterprise completely after a good model has been built? Explain}
+
+\begin{tcolorbox}
+    I don't know. For now? Absolutely not. I think there is something about the human intuition and the creative mind that simply hasn't been replicated yet, though we can't know for sure what the future holds.\\ 
+    
+    But I think this actually boils down to a deeper question: once models have achieved ``sufficient predictive power," have they served their full purpose? Even if a model can account for things like non-stationarity better than a human, I think the answer is no. Modeling is not just about raw numbers and programmatic output. We model to \textit{understand}. And why do we need to understand? It's not purely functional. We want to understand because that is fundamentally how we are built. We find profound satisfaction in uncovering knowledge and recognizing patterns. If we automate (or rather, eliminate) that process of discovery, we strip the life out of our worldview.\\
+    
+    So no. We should never remove humans from the enterprise, no matter how limited our minds are in comparison to the machine. As a matter of fact, I don't think ``unlimited computing power" is even useful on its own. At the end of the day, aren't we the ones interpreting the results? We can only comprehend so much. A model is ultimately only as useful as our capacity to understand what it's telling us.
+\end{tcolorbox}
+
+\easysubproblem{According to Fama, using the notation from this class, how would explain a mutual fund that performs spectacularly in a single year but fails to perform that well in subsequent years?}
+
+\begin{tcolorbox}
+    It's simply non-stationarity, but we can see this most clearly by looking at the error term. If we model a fund's actual performance as $y = f(x) + \epsilon$, where $f(x)$ is the underlying predictable signal (the manager's skill) and $\epsilon$ is the random error. \\
+    
+    According to Fama's Efficient Market Hypothesis, the market is perfectly efficient, meaning the predictable edge $f(x)$ is virtually nonexistent. Therefore, a spectacular year isn't the result of a highly accurate prediction $\hat{y}$, but rather simply a massive, positive outlier drawn from the error distribution $\epsilon$. Because these errors are independent random draws, a huge $\epsilon$ in year one has absolutely no bearing on the error drawn in year two. The failure to repeat the performance is just basic regression to the mean.
+\end{tcolorbox}
+
+\easysubproblem{Did the Manic Momentum model validate? Explain.}
+
+\begin{tcolorbox}
+    Yes and no. Mathematically, it works in a vacuum since it successfully outperforms the market in pure theory. But practically, it completely fails to validate. Once you introduce real-world friction like transaction costs, those fees entirely eat up the margins, and the model ends up significantly undeperforming the baseline market.
+\end{tcolorbox}
+
+\easysubproblem{Are stock market bubbles noticeable while we're in them? Explain.}
+
+\begin{tcolorbox}
+    Yes, I think they are. But spotting a bubble and actually making money off it are two entirely different things. The issue is timing. Knowing that you are in a bubble tells you \textit{that} it will eventually pop, but it gives you absolutely no idea \textit{when}. You might be completely right that the market is overvalued. But if you bet against it, the market could still keep going up for years before the inevitable crash happens. By the time you are finally proven right, you might have already gone broke waiting.
+\end{tcolorbox}
+
+\easysubproblem{What is the implication of Shiller's model for a long-term investor in stocks?}
+
+\begin{tcolorbox}
+    Shiller's model essentially shows that stock valuations eventually revert to their historical average. If the market is currently sitting at a historically high P/E ratio, future returns over the next decade are naturally going to be lower. The implication for a long-term investor isn't to try and perfectly time the crash by selling everything because, as established, you can't precisely time a bubble. Instead, it's simply about managing risk and expectations. When the market is mathematically overvalued, an investor should take a more conservative stance and expect smaller average gains going forward.
+\end{tcolorbox}
+
+\easysubproblem{In lecture one, we spoke about ``heuristics" which are simple models with high error but extremely easy to learn and live by. What is the heuristic Silver quotes on p358 and why does it work so well?}
+
+\begin{tcolorbox}
+    The heuristic essentially boils down to assuming continuity over change: when you are dealing with something uncertain, you should bet that the current trend will continue rather than reverse. The reason this works so well is intertia. Complex systems are massively resistant to change. It takes a tremendous amount of new force or entirely new information to completely halt and reverse a system's momentum. So, as a basic rule of thumb, assuming that an object in motion will stay in motion is statistically your safest baseline, especially since predicting the exact moment a reversal will happen is practically impossible.
+\end{tcolorbox}
+
+\easysubproblem{Even if your model at predicting bubbles turned out to be good, what would prevent you from executing on it?}
+
+\begin{tcolorbox}
+    This actually ties right back into the variance and timing issue from before, but compounded by game theory. For a professional investor, the career risk of acting on the model is simply too high. If you pull your money out because your model predicts a bubble, and the market keeps going up for another two years, you look like a fool and get fired while everyone else gets rich. Conversely, if you just stay in the market with the "herd" and the bubble pops, you don't get fired because everyone else lost money too. In a game theory sense, the penalty for failing unconventionally is catastrophic, whereas failing conventionally is safe. So it's rarely worth executing on the prediction.
+\end{tcolorbox}
+
+\easysubproblem{How can heuristics get us into trouble?}
+
+\begin{tcolorbox}
+    In a way, heuristics are just models themselves, which means they always have the potential to be wrong. Their main vulnerability is that they are extreme simplifications. Because they are so simple, they get us into trouble through overgeneralization. They are often strongly bound to specific historical contexts, meaning they don't extrapolate well to new situations. When people forget that a heuristic is just a low-fidelity model and start treating it as an absolute truth, it creates an illusion of validity. We end up relying on a rule of thumb when the actual underlying data or environment has fundamentally changed.
+\end{tcolorbox}
+
+\end{enumerate}
+
+
+\problem{These are some questions related to probability estimation modeling. Let $X$ denote the design matrix with $n$ rows and $p+1$ columns (with the first column being $\onevec_n$ and the other columns being linearly independent predictors) and $\y$ is the binary response vector of size $n$ and use this notation throughout your responses.}
+
+\begin{enumerate}
+
+\easysubproblem{What is $g_0$ if you are modeling probability estimates?}
+
+\begin{tcolorbox}[breakable, toprule at break = 0pt, bottomrule at break = 0pt]
+    $$g_0=\Bar{\bm{y}}$$
+\end{tcolorbox}
+
+\easysubproblem{What is $\mathcal{H}_{pr}$ for the probability estimation algorithm that employs the linear model in the covariates with logistic link function?}\spc{3}
+
+\begin{tcolorbox}[breakable, toprule at break = 0pt, bottomrule at break = 0pt]
+    $$\mathcal{H}_{pr}=\left\{\frac{1}{1+e^{-\bm{w}\cdot\bm{x}}}\mid \bm{w}\in\mathbb{R}^{p+1}\right\}$$
+\end{tcolorbox}
+
+\easysubproblem{What is $\mathcal{H}_{pr}$ for the probability estimation algorithm that employs the linear model in the covariates with cloglog link function?}\spc{5}
+
+\begin{tcolorbox}[breakable, toprule at break = 0pt, bottomrule at break = 0pt]
+    $$\mathcal{H}_{pr}=\left\{1-e^{-e^{\bm{w}\cdot\bm{x}}}\mid \bm{w}\in\mathbb{R}^{p+1}\right\}$$
+\end{tcolorbox}
+
+\easysubproblem{Let $\mathcal{A} : \b = \argmax_{\bv{w} \in \reals^{p+1}}\braces{\ldots}$. Derive the expression that replaces the $\ldots$ which will be a function of $X, \y, \bv{w}, n$. Note: this algorithm fits a \qu{logistic regression}. }
+
+\begin{tcolorbox}[breakable, toprule at break = 0pt, bottomrule at break = 0pt]
+    Conceptually, we would like to estimate $\mathbb{P}(Y_{*}=1\mid \bm{x}_{*})$ with $g(\bm{x}_{*})$ given $g=\mathcal{A}(\mathbb{D},\mathcal{H}_{pr})$, where $\mathbb{D}=<X,\bm{y}>$ and $\mathcal{H}_{pr}$ is defined as in 2(b).
+
+    We will make the following assumptions about $\mathbb{D}$:
+    \begin{enumerate}
+        \item $Y_i\sim\text{Bernoulli}(p_i)$.
+        \item The probability parameter $p_i$ is distributed as 
+        $$p_i\sim\phi(\bm{\beta}\cdot\bm{x}_{i\bm{\cdot}})=\sigma(\bm{\beta}\cdot\bm{x}_{i\bm{\cdot}})=\frac{1}{1+e^{-\bm{\beta}\cdot\bm{x}_{i\bm{\cdot}}}}$$
+        \item $\bm{x}_{i\bm{\cdot}}$ are iid.
+    \end{enumerate}
+    We are estimating the $p_i$ by algorithmically estimating $\bm{\beta}$ with $\mathcal{A}$. This is really a maximum likelihood estimation (MLE) problem, where
+    $$\mathcal{L}(\bm{w}\mid X,\bm{y})=f(\bm{x}_{1\bm{\cdot}},\bm{x}_{2\bm{\cdot}},\ldots, \bm{x}_{n\bm{\cdot}}\mid \bm{w})\overset{iid}{=}\prod_{i=1}^nf(\bm{x}_{i\bm{\cdot}}\mid\bm{w})$$ is the likelihood function to maximize (by assumption (c)). By assumption (a),
+    $$\mathcal{L}(\bm{w}\mid X,\bm{y})=\prod_{i=1}^np_i^{y_i}(1-p_i)^{1-y_i}$$ which by assumption (b) is
+    $$=\prod_{i=1}^n\left(\frac{1}{1+e^{-\bm{w}\cdot\bm{x}_{i\bm{\cdot}}}}\right)^{y_i}\left(1-\frac{1}{1+e^{-\bm{w}\cdot\bm{x}_{i\bm{\cdot}}}}\right)^{1-y_i}$$
+    Thus we have our algorithm,
+    $$\boxed{\mathcal{A}:\bm{b}=\argmax_{\bm{w}\in\mathbb{R}^{p+1}}\left\{\prod_{i=1}^n\left(\frac{1}{1+e^{-\bm{w}\cdot\bm{x}_{i\bm{\cdot}}}}\right)^{y_i}\left(1-\frac{1}{1+e^{-\bm{w}\cdot\bm{x}_{i\bm{\cdot}}}}\right)^{1-y_i}\right\}}$$
+    which uses MLE (meaning we would practically use log-likelihood).
+\end{tcolorbox}
+\easysubproblem{Why is logistic regression an example of a \qu{generalized linear model} (glm)?}\spc{2}
+
+\begin{tcolorbox}[breakable, toprule at break = 0pt, bottomrule at break = 0pt]
+    We have a distribution of the binary response $Y_i\sim\text{Bernoulli}(p_i)$, a linear predictor $X\bm{b}$, and a link function (in this case, the logit function) that connects the linear predictor to the expected value of $Y$ (that is, $g(\bm{x}_*)=\phi(\bm{b}\cdot\bm{x})$ approximates $\mathbb{E}[Y_*]$, which in this case is $p_*$).
+\end{tcolorbox}
+
+\easysubproblem{Consider $\x_*$ to be a new unit. For its prediction, the probability estimate that $y_*=1$ is 37\%, what is the log odds of $y_*=1$?}
+
+\begin{tcolorbox}
+    $$\hat{p}=0.37\implies \ln\left(\frac{\hat{p}}{1-\hat{p}}\right)=\ln\left(\frac{0.37}{1-0.37}\right)\approx\boxed{-0.532}$$
+\end{tcolorbox}
+
+\easysubproblem{If, $\x_*\b = 3.1415$ where $\b$ is the result of the logistic regression fit, what is the probability estimate that $y_*=1$?}
+
+\begin{tcolorbox}
+    $$\frac{1}{1+e^{-\bm{x}_*\bm{b}}}=\frac{1}{1+e^{-3.1415}}\approx\boxed{0.959}$$
+\end{tcolorbox}
+
+\intermediatesubproblem{If, $\x_*\b = 3.1415$ where $\b$ is the result of the probit regression fit, what is the probability estimate that $y_*=1$?}
+
+\begin{tcolorbox}
+    This time we use the standard normal distribution (probit)
+    $$\Phi(\bm{x}_*\bm{b})=\Phi(3.1415)\approx\boxed{0.9992}$$
+\end{tcolorbox}
+
+\easysubproblem{In probability estimation modeling, what is the formula for the Brier Score performance metric? Prove the Brier score is always non-positive.}\spc{2}
+
+\begin{tcolorbox}
+    It's defined to be $$\Bar{s}=\frac{1}{n}\sum_{i=1}^ns_i,\quad s_i:=-(y_i-p_i)^2$$
+    Since $(y_i-p_i)^2\ge0$, it follows that $-(y_i-p_i)^2\le0$, further implying that $$\sum_{i=1}^ns_i\le0$$
+    Since $n\ge 1$, we have that $\Bar{s}\le0$.
+\end{tcolorbox}
+
+\easysubproblem{In probability estimation modeling, what is the formula for the Log Scoring Rule performance metric? Prove the Log Scoring Rule is always non-positive.}
+
+\begin{tcolorbox}
+    The log-scoring rule is defined by
+    $$\Bar{s}=\frac{1}{n}\sum_{i=1}^ns_i,\quad s_i:=y_i\ln{(\hat{p}_i)}+(1-y_i)\ln{(1-\hat{p}_i)}$$
+    We have that $y_i\in\{0,1\}$ and $\hat{p}_i\in[0,1]$ (which is a question of its own: is degeneracy plausible?), so it follows that $$\ln{(\hat{p}_i)},\ln{(1-\hat{p}_i)}\in(-\infty,0]\implies s_i\in(-\infty,0]$$
+    Again we know $1/n>0$, implying that $\Bar{s}\le0$.
+\end{tcolorbox}
+
+\hardsubproblem{Generalize linear probability estimation to the case where $\mathcal{Y} = \braces{C_1, C_2, C_3}$, i.e. a nominal variable with $L=3$ levels.
+
+Assume the logistic link function. Write down the objective function that is argmax'd over the parameters (you define what these parameters are --- that is part of the question). Once you get the answer you can see how this easily goes to $L > 3$, an arbirtrary\footnote{Note: The algorithm for general $L$ is known as all of the following: \qu{multinomial logistic regression}, \qu{polytomous LR}, \qu{multiclass LR}, \qu{softmax regression}, \qu{multinomial logit} (mlogit), the \qu{maximum entropy} (MaxEnt) classifier, and the \qu{conditional maximum entropy model}. You can inflate your resume with lots of redundant jazzy terms by doing this one question!} number of response levels.\spc{16}}
+
+
+\begin{tcolorbox}[breakable, toprule at break = 0pt, bottomrule at break = 0pt]
+    Assume we one-hot encode the response $Y_i$ as the vector
+    $$\bm{Y}_i=\begin{bmatrix}
+        \indic{Y_i=C_1}\\
+        \indic{Y_i=C_2}\\
+        \indic{Y_i=C_3}
+    \end{bmatrix}$$
+    We assume a multinomial distribution of $\bm{Y}_i$:
+    $$\bm{Y}_i\sim\text{Multinomial}_3(1,\bm{p}_i)$$
+    where $\bm{p}_i$ is the vector of probabilities $$\bm{p}_i=\begin{bmatrix}
+        \mathbb{P}(Y_i=C_1\mid \bm{x}_i)\\
+        \mathbb{P}(Y_i=C_2\mid \bm{x}_i)\\
+        \mathbb{P}(Y_i=C_3\mid \bm{x}_i)
+    \end{bmatrix}$$
+    That would mean 
+    \begin{align*}
+    \mathbb{P}(\boldsymbol{Y}_i \mid \boldsymbol{x}_i) &= \mathbb{P}(Y_i=C_1\mid\bm{x}_i)^{\indic{Y_i=C_1}}\mathbb{P}(Y_i=C_2\mid\bm{x}_i)^{\indic{Y_i=C_2}}\mathbb{P}(Y_i=C_3\mid\bm{x}_i)^{\indic{Y_i=C_3}}\\
+    &=\prod_{j=1}^3\mathbb{P}(Y_i=C_j\mid\bm{x}_i)^{\indic{Y_i=C_j}}
+    \end{align*}
+    We would like to estimate $\bm{p}_i$ given our data matrix $X$. We previously only needed to predict one probability $\hat{p}$ which was calculated with the linear score $\bm{b}\cdot\bm{x}$. Now we need \textit{three} linear scores, each predicting the probability of a different level. Of course we must have $\bm{p}_i\cdot\bm{1}_3=1$ for valid probability values. To do this, consider (at the suggestion of Gemini - I didn't know how to generalize the logit function for multiple probabilities)
+    \begin{align*}
+        \hat{p}_j &= \frac{e^{\bm{x}\cdot\bm{b}_j}}{e^{\bm{x}\cdot\bm{b}_1}+e^{\bm{x}\cdot\bm{b}_2}+e^{\bm{x}\cdot\bm{b}_3}}=\frac{e^{\bm{x}\cdot\bm{b}_j}}{e^{\bm{x}\cdot\bm{b}_j}}\cdot\frac{1}{e^{\bm{x}\cdot\bm{b}_1-\bm{x}\cdot\bm{b}j}+e^{\bm{x}\cdot\bm{b}_2-\bm{x}\cdot\bm{b}j}+e^{\bm{x}\cdot\bm{b}_3-\bm{x}\cdot\bm{b}j}}
+    \end{align*}
+    This is called the \href{https://en.wikipedia.org/wiki/Softmax_function}{Softmax Function}. Notice that if $j=3$ (which is an arbitrary choice for the baseline category), we get rid of one of the parameters, $\bm{b}_3$. This is because we are forcing the probabilities to sum to one (i.e. $\hat{p}_1+\hat{p}_2+\hat{p}_3=1$), removing one degree of freedom. Thus adding $\bm{b}_3$ causes overparameterization, and we should remove it. We then get
+    \begin{align*}
+        \hat{p}_1 &= \frac{e^{\bm{x}\cdot\bm{b}_1}}{e^{\bm{x}\cdot\bm{b}_1}+e^{\bm{x}\cdot\bm{b}_2}+1}\\
+        \hat{p}_2 &= \frac{e^{\bm{x}\cdot\bm{b}_2}}{e^{\bm{x}\cdot\bm{b}_1}+e^{\bm{x}\cdot\bm{b}_2}+1}\\
+        \hat{p}_3 &= \frac{1}{e^{\bm{x}\cdot\bm{b}_1}+e^{\bm{x}\cdot\bm{b}_2}+1}
+    \end{align*}
+    Now we think about the output. Since we have two different linear scores, we would like to summarize them in a matrix:
+    $$W=\begin{bmatrix}
+        \vert & \vert\\
+        \bm{w}_1 & \bm{w}_2\\
+        \vert & \vert
+    \end{bmatrix}\in\mathbb{R}^{(p+1)\times 2}$$
+    Now we compute the likelihood of this matrix given our data:
+    \begin{align*} 
+    &\mathcal{L}(W\mid X,\bm{y})\\ 
+    &\hspace{-1.25ex}= \prod_{i=1}^n\prod_{j=1}^3\mathbb{P}(Y_i=C_j\mid\bm{x}_i)^{\indic{y_i=C_j}}\\
+    &\hspace{-1.25ex}=\prod_{i=1}^n\left(\frac{e^{\bm{x}_i\cdot\bm{w}_1}}{e^{\bm{x}_i\cdot\bm{w}_1}+e^{\bm{x}_i\cdot\bm{w}_2}+1}\right)^{\indic{y_i=C_1}}\hspace{-0.8ex}\left(\frac{e^{\bm{x}_i\cdot\bm{w}_2}}{e^{\bm{x}_i\cdot\bm{w}_1}+e^{\bm{x}_i\cdot\bm{w}_2}+1}\right)^{\indic{y_i=C_2}}\hspace{-0.8ex}\left(\frac{1}{e^{\bm{x}_i\cdot\bm{w}_1}+e^{\bm{x}_i\cdot\bm{w}_2}+1}\right)^{\indic{y_i=C_3}}
+    \end{align*}
+    This is what we'd like to argmax:
+    $$\boxed{\mathcal{A}:B=\underset{W\in\mathbb{R}^{(p+1)\times 2}}{\text{argmax}}\left\{\mathcal{L}(W\mid X,\bm{y})\right\}}$$
+    But again we would use log-likelihood in practice.
+\end{tcolorbox}
+
+For the next two questions, let $n_1 := \sum \indic{y_i = 1}$ and $n_0 := \sum \indic{y_i = 0}$ so that $n = n_0 + n_1$. Then assume $n_1 \neq n_0$. This is equivalent to letting $n_1 = cn$ and $n_0 = (1-c)n$ and assuming $c \in [0,1]/\braces{\half}$.
+
+\intermediatesubproblem{[MA] Prove the Brier score is always higher for $g_0$ vs the model where you set $\hat{p_i} = \half$ for all $i$. Hint: $(1-c)c < \half$ for $c \in [0,1]/\braces{\half}$. }
+\begin{tcolorbox}
+    Recall the definition of the Brier score: $$\Bar{s}=\frac{1}{n}\sum_{i=1}^ns_i,\quad s_i:=-(y_i-p_i)^2$$
+    The null model predicts $\hat{p}=\bm{\Bar{y}}$, and so the Brier score is \begin{align*}
+        \Bar{s} &= -\frac{1}{n}\sum_{i=1}^n(y_i-\Bar{y})^2\\
+        &=-\frac{1}{n}\sum_{i=1}^n\left[y_i^2-2y_i\Bar{y}+\Bar{y}^2\right]\\
+        &=-\Bar{y}^2-\frac{1}{n}\left[\sum_{i=1}^ny_i^2-2\Bar{y}\sum_{i=1}^ny_i\right]\\
+        &=-\Bar{y}^2-\frac{1}{n}\left[-2n\Bar{y}^2+\sum_{i=1}^ny_i^2\right]\\
+        &=-\Bar{y}^2+2\Bar{y}^2-\frac{1}{n}\sum_{i=1}^ny_i^2\\
+        &=\Bar{y}^2-\frac{1}{n}\sum_{i=1}^ny_i^2
+    \end{align*}
+    If instead $\hat{p}_i=\frac{1}{2}$ for all $i$, the Brier score is
+    \begin{align*}
+        \Bar{s} &= -\frac{1}{n}\sum_{i=1}^n\left(y_i-\frac{1}{2}\right)^2\\
+        &=-\frac{1}{n}\sum_{i=1}^n\left[y_i^2-y_i+\frac{1}{4}\right]\\
+        &=-\frac{1}{4}-\frac{1}{n}\left[\sum_{i=1}^ny_i^2-\sum_{i=1}^ny_i\right]\\
+        &=-\frac{1}{4}-\frac{1}{n}\left[-n\Bar{y}+\sum_{i=1}^ny_i^2\right]\\
+        &=-\frac{1}{4}+\Bar{y}-\frac{1}{n}\sum_{i=1}^ny_i^2
+    \end{align*}
+    Subtracting the latter from the formal yields $$\Bar{y}^2+\frac{1}{4}-\Bar{y}=\left(\Bar{y}-\frac{1}{2}\right)^2$$
+    If $\Bar{y}\neq\frac{1}{2}$, this value is always greater than zero, meaning the brier score for the null model is higher than that of predicting $\frac{1}{2}$ for every value. If the average is $\frac{1}{2}$, then the Brier scores are equal.
+\end{tcolorbox}
+
+\hardsubproblem{[MA] Prove the Log Scoring Rule is always higher for $g_0$ vs the model where you set $\hat{p_i} = \half$ for all $i$.}\spc{10} Hint: $c^c(1-c)^{1-c} > \half$ for $c \in [0,1]/\braces{\half}$.
+
+\begin{tcolorbox}
+    Now consider $$\Bar{s}=\frac{1}{n}\sum_{i=1}^ns_i,\quad s_i:=y_i\ln{(\hat{p}_i)}+(1-y_i)\ln{(1-\hat{p}_i)}$$
+    For the null model where $\hat{p}_i=\Bar{y}$ for all $i$, we have
+    \begin{align*}
+        \Bar{s} &=\frac{1}{n}\sum_{i=1}^n[y_i\ln{(\Bar{y})}+(1-y_i)\ln{(1-\Bar{y})}]\\
+        &=\frac{\ln(\Bar{y})}{n}\sum_{i=1}^ny_i+\frac{\ln(1-\Bar{y})}{n}\sum_{i=1}^n[1-y_i]\\
+        &=\frac{\ln{(\Bar{y})}}{n}(n\Bar{y})+\frac{\ln{(1-\Bar{y})}}{n}(n-n\Bar{y})\\
+        &=\Bar{y}\ln{(\Bar{y})}+(1-\Bar{y})\ln{(1-\Bar{y})}
+    \end{align*}
+    And for the model where $\hat{p}_i=\frac{1}{2}$ for all $i$, we have
+    \begin{align*}
+        \Bar{s} &= \frac{1}{n}\sum_{i=1}^ny_i\ln(0.5)+(1-y_i)\ln{(0.5)}\\
+        &=\frac{\ln{(0.5)}}{n}\sum_{i=1}^ny_i+\frac{\ln{(0.5)}}{n}\sum_{i=1}^n[1-y_i]\\
+        &=\frac{\ln{(0.5)}}{n}(n\Bar{y})+\frac{\ln{(0.5)}}{n}(n-n\Bar{y})\\
+        &=\Bar{y}\ln{(0.5)}+(1-\Bar{y})\ln{(0.5)}\\
+        &=\ln{(0.5)}
+    \end{align*}
+    Subtracting the latter from the former yields
+    \begin{align*}
+    &\Bar{y}\ln{(\Bar{y})}+(1-\Bar{y})\ln{(1-\Bar{y})}-\ln{(0.5)} \\ 
+    &= \Bar{y}(\ln{(\Bar{y})}-\ln{(1-\Bar{y})})+(\ln{(1-\Bar{y})}-\ln{(0.5)})\\
+    &=\Bar{y}\left(\ln{\left(\frac{\Bar{y}}{1-\Bar{y}}\right)}\right)+\ln{\left(2-2\Bar{y}\right)}\\
+    &=\ln{\left((2-2\Bar{y})\left(\frac{\Bar{y}}{1-\Bar{y}}\right)^{\Bar{y}}\right)}\\
+    &=\ln{(2\Bar{y}^{\Bar{y}}(1-\Bar{y})^{1-\Bar{y}})}\\
+    \end{align*}
+    Recall that $\Bar{y}\in[0,1]$ since we are averaging a binary response vector. When $\Bar{y}=0.5$, the above term is zero, corresponding to equal scores in both cases.\\
+    
+    Now I saw the hint commented out initially. I think this is where it applies. For this expression to be $>0$ for $\Bar{y}\in[0,1]-\{0.5\}$, the argument must be $>1$. That is, we must have
+    $$\Bar{y}^{\Bar{y}}(1-\Bar{y})^{1-\Bar{y}}>\frac{1}{2}$$
+    The hint gives us this for free (it comes from the \href{https://en.wikipedia.org/wiki/AM%E2%80%93GM_inequality}{AM-GM Inequality}). Alternatively, we could do a derivative test (and assess concavity) but I think this is sufficient.\\
+
+    We have shown that except when $\Bar{y}=\frac{1}{2}$, the log scoring rule is always higher for $g_0$ than for the model where $\hat{p}_i=0.5$ for all $i$.
+\end{tcolorbox}
+
+
+\end{enumerate}
+
+
+\problem{These are some questions related to polynomial-derived features and logarithm-derived features in use in OLS regression.}
+
+\begin{enumerate}
+
+\intermediatesubproblem{What was the overarching problem we were trying to solve when we started to introduce polynomial terms into $\mathcal{H}$? What was the mathematical theory that justified this solution? Did this turn out to be a good solution? Why / why not?}\spc{3}
+
+\begin{tcolorbox}
+    Linear regression could only fit lines to the data (high misspecification error), so we introduced derived features to $\mathcal{H}$. This is based on the \href{https://en.wikipedia.org/wiki/Stone%E2%80%93Weierstrass_theorem}{Weierstrass Approximation Theorem}, which says every continuous function $f:[a,b]\to\mathbb{R}$ can be approximated by polynomials (as the degree $d\to\infty$, the polynomial will get closer and closer to $f$). While this resolved misspecification, it also introduced something called \href{https://en.wikipedia.org/wiki/Runge%27s_phenomenon}{Runge's Phenomenon}, where the polynomial oscillates wildly right outside the region $[a,b]$. This means that the model will perform well within $\text{range}[X]$, but will perform \textit{very} poorly outside the range (extrapolation).
+\end{tcolorbox}
+
+\intermediatesubproblem{We fit the following model: $\yhat = b_0 + b_1 x + b_2 x^2$. What is the interpretation of $b_1$? What is the interpretation of $b_2$? Although we didn't yet discuss the \qu{true} interpretation of OLS coefficients, do your best with this.}
+\begin{tcolorbox}
+    I prefer a derivative analysis of $\hat{y}$ instead of an algebraic breakdown:
+    $$\frac{d\hat{y}}{dx}=b_1+b_2x,\quad\frac{d^2\hat{y}}{dx^2}=2b_2$$
+    This means that when $x=0$, the tangent slope is $b_1$, and increases with an increase in $x$. The second derivative describes the curvature of the parabola. A higher $b_2$ term indicates a more severe curvature, meaning that as $x$ increases by a slight amount, $\hat{y}$ would blow up.
+\end{tcolorbox}
+
+\hardsubproblem{Assuming the model from the previous question, if $x \in \mathcal{X} = \bracks{10.0, 10.1}$, do you expect to \qu{trust} the estimates $b_1$ and $b_2$? Why or why not?}
+\begin{tcolorbox}
+    We can't really trust them. We need to look at the $X$ matrix. The $x$ and $x^2$ vectors are nearly collinear in the very small and off-centered region of $[10.0,10.1]$, which would make $X^{\top}X$ nearly-singular (ill-conditioned). Thus $b_1$ and $b_2$ will swing very wildly according to the data. This would've been slightly different if $\mathcal{X}=[-0.1,0.1]$, since the $x$ and $x^2$ vectors would be orthogonal:
+    $$\int_{-0.1}^{0.1}x\cdot x^2dx=0$$
+    so we wouldn't have this near-collinear issue.
+\end{tcolorbox}
+
+\hardsubproblem{We fit the following model: $\yhat = b_0 + b_1 x_1 + b_2 \natlog{x_2}$. We spoke about in class that $b_1$ represents loosely the predicted change in response for a proportional movement in $x_2$. So e.g. if $x_2$ increases by 10\%, the response is predicted to increase by $0.1 b_2$. Prove this approximation from first principles.}
+
+\begin{tcolorbox}
+    First we define $$\Delta x_2=x_{2_f}-x_{2_i}$$
+    and so 
+    \begin{align*}
+    \Delta\hat{y} &= (b_0+b_1x_1+b_2\ln{(x_{2_f})})-(b_0+b_1x_1+b_2\ln{(x_{2_i})})\\
+    &=b_2(\ln{(x_{2_f})-\ln{(x_{2_i})}})\\
+    &=b_2\ln{\left(\frac{x_{2_f}}{x_{2_i}}\right)}
+    \end{align*}
+    We can use the Taylor series approximation to conclude $\ln{(x)}\approx x-1$, and so
+    \begin{align*}
+        \Delta\hat{y} &\approx b_2\left(\frac{x_{2_f}}{x_{2_i}}-1\right)=b_2\left(\frac{x_{2_f}-x_{2_i}}{x_{2_i}}\right)
+    \end{align*}
+    This means that when $x_{2_i}$ increases by $p\%$, $\Delta\hat{y}$ increases by $$b_2\left(\frac{x_{2_i}+\frac{p}{100}(x_{2_i})-x_{2_i}}{x_{2_i}}\right)=b_2\left(\frac{p}{100}\right)=b_2p\%$$
+\end{tcolorbox}
+
+\easysubproblem{When does the approximation from the previous question work? When do you expect the approximation from the previous question not to work?}
+\begin{tcolorbox}
+    It only works for very small increases in $x_2$. I would guess that anything more than a 15-20\% increase would no longer yield an accurate approximation, since the Taylor polynomial approximates the tangent line of $\ln{(x+1)}$ which starts to flatten.
+\end{tcolorbox}
+
+\intermediatesubproblem{We fit the following model: $\natlog{\yhat} = b_0 + b_1 x_1 + b_2 \natlog{x_2}$. What is the interpretation of $b_1$? What is the \emph{approximate} interpretation of $b_2$? Although we didn't yet discuss the \qu{true} interpretation of OLS coefficients, do your best with this.}
+
+\begin{tcolorbox}
+    Assume we hold $x_2$ constant. Then we have
+    $$\Delta\ln{(\hat{y})}=b_1(\Delta x_1)\implies b_1=\frac{\Delta\ln{(\hat{y})}}{\Delta x_{1}}=\frac{\ln{\left(\frac{\hat{y}_f}{\hat{y}_{i}}\right)}}{\Delta x_1}\implies e^{b_1}=\left(\frac{\hat{y}_f}{\hat{y}_i}\right)^{1/\Delta x_1}$$
+    If $\Delta x_1=1$, then the predicted value of $\hat{y}$ gets multiplied by $e^{b_1}$. As for the second part, I think we worked that out in the previous question?
+\end{tcolorbox}
+
+\easysubproblem{Show that the model from the previous question is equal to $\yhat = m_0 m_1^{x_1} x_2^{b_2}$ and interpret $m_1$.}
+\begin{tcolorbox}
+    Raising exponentiating both sides, we get
+    \begin{align*}
+        \hat{y} &= e^{b_0+b_1x_1+b_2\ln{(x_2)}}\\
+        &=e^{b_0}e^{b_1x_1}e^{b_2\ln{(x_2)}}\\
+        &=e^{b_0}\left(e^{b_1}\right)^{x_1}\left(e^{\ln{(x_2)}}\right)^{b_2}\\
+        &= \boxed{m_0m_1^{x_1}x_2^{b_2}}
+    \end{align*}
+    That $m_1:=e^{b_1}$ term is exactly the constant term that $\hat{y}$ gets multiplied by when we change $x_1$ by 1.
+\end{tcolorbox}
+
+\end{enumerate}
+
+
+
+\problem{These are some questions related to extrapolation.}
+
+\begin{enumerate}
+
+\easysubproblem{Define extrapolation and describe why it is a net-negative during prediction.}
+
+\begin{tcolorbox}
+    We define
+    $$\text{Range}[X]:=[\min{\bm{x}_{\cdot 1}}, \max{\bm{x}_{\cdot 1}}]\\\times\cdots\times [\min{\bm{x}_{\cdot p}}, \max{\bm{x}_{\cdot p}}]$$
+    and we define extrapolation to be predicting for any $\bm{x}_*\not\in\text{Range}[X]$. This is a ``net-negative" because we only train the model on the data in $\text{Range}[X]$, and we cannot say whether or not the data outside this range will behave according to the same rule (especially with issues like Runge's phenomenon, ``regression toward the mean," etc.)
+\end{tcolorbox}
+
+\easysubproblem{Do models extrapolate differently? Explain.}
+
+\begin{tcolorbox}
+    Yes. This depends on both the phenomenon and the kind of model we are constructing. There's not much to say about the former, but as for the latter, consider a regression model ($\mathcal{Y}=\mathbb{R}$). These extrapolate \textit{very badly} in most cases, since they assume that local patterns are globally applicable. Probability estimation ($\mathcal{Y}=[0,1]$) and classification ($\mathcal{Y}=\{C_1,\cdots,C_L\}$) might extrapolate a little better since their output spaces are relatively contained.
+\end{tcolorbox}
+
+\easysubproblem{Why do polynomial regression models suffer terribly from extrapolation?}
+
+\begin{tcolorbox}
+    The previous answer already mentions it, but to reiterate, these models assume that trends resume indefinitely in both directions. Even though we say $\mathcal{Y}=\mathbb{R}$, in practice, data tends to be contained in a certain interval, or at least the trends are (e.g. Runge's).
+\end{tcolorbox}
+
+\end{enumerate}
+
+%
+%\problem{These are some questions related to polynomial-derived features and logarithm-derived features in use in OLS regression.}
+%
+%\begin{enumerate}
+%
+%\intermediatesubproblem{What was the overarching problem we were trying to solve when we started to introduce polynomial terms into $\mathcal{H}$? What was the mathematical theory that justified this solution? Did this turn out to be a good solution? Why / why not?}\spc{3}
+%
+%\intermediatesubproblem{We fit the following model: $\yhat = b_0 + b_1 x + b_2 x^2$. What is the interpretation of $b_1$? What is the interpretation of $b_2$? Although we didn't yet discuss the \qu{true} interpretation of OLS coefficients, do your best with this.}\spc{4}
+%
+%\hardsubproblem{Assuming the model from the previous question, if $x \in \mathcal{X} = \bracks{10.0, 10.1}$, do you expect to \qu{trust} the estimates $b_1$ and $b_2$? Why or why not?}\spc{7}
+%
+%\hardsubproblem{We fit the following model: $\yhat = b_0 + b_1 x_1 + b_2 \natlog{x_2}$. We spoke about in class that $b_1$ represents loosely the predicted change in response for a proportional movement in $x_2$. So e.g. if $x_2$ increases by 10\%, the response is predicted to increase by $0.1 b_2$. Prove this approximation from first principles.}\spc{7}
+%
+%\easysubproblem{When does the approximation from the previous question work? When do you expect the approximation from the previous question not to work?}\spc{2}
+%
+%\intermediatesubproblem{We fit the following model: $\natlog{\yhat} = b_0 + b_1 x_1 + b_2 \natlog{x_2}$. What is the interpretation of $b_1$? What is the interpretation of $b_2$? Although we didn't yet discuss the \qu{true} interpretation of OLS coefficients, do your best with this.}\spc{3}
+%
+%\easysubproblem{Show that the model from the previous question is equal to $\yhat = m_0 m_1^{x_1} x_2^{b_2}$ and interpret $m_1$.}\spc{2}
+%
+%\end{enumerate}
+
+\problem{These are some questions related to the model selection procedure discussed in lecture.}
+
+\begin{enumerate}
+
+\easysubproblem{Define the fundamental problem of \qu{model selection}.}
+
+\begin{tcolorbox}
+    Whenever we have several candidate models, e.g. choosing between several hyperparameters or the entire model, we need a way to pick the one with the least generalization error. We do this by testing many different models and assesing them oos.
+\end{tcolorbox}
+
+\easysubproblem{Using two splits of the data, how would you select a model?}
+
+\begin{tcolorbox}
+    We split $\mathbb{D}$ into $\mathbb{D}_{\text{train}}$ and $\mathbb{D}_{\text{test}}$. We train $M$ models on $\mathbb{D}_{\text{train}}$ to yield $g_1,g_2,\cdots,g_M$. We then predict each one on $X_{\text{test}}$ and generate oos error metrics, e.g. $oosRMSE_{1}, oosRMSE_{2},\cdots,oosRMSE_{M}$. We then let
+    $$m^*:=\min{oosRMSE_{1}, oosRMSE_{2},\cdots,oosRMSE_{M}}$$
+    and select $g_{m^*}$ as our selected model. We then train that model (i.e. with its selected hyperparameter/model design) on the entirety of $\mathbb{D}$ to produce $g_{\text{final}}$.\\
+
+    We could also perform $K$-CV with this procedure, which would improve performance.
+\end{tcolorbox}
+
+\easysubproblem{Discuss the main limitation with using two splits to select a model.}
+
+\begin{tcolorbox}
+    The procedure described above is still a form of overfitting, especially with very large $M$ values. It might so happen that the model with the lowest error happened to work for our particular $\mathbb{D}$, but would generalize poorly. 
+\end{tcolorbox}
+
+\easysubproblem{Using three splits of the data, how would you perform model selection?}
+
+\begin{tcolorbox}
+    We divide $\mathbb{D}$ into $\mathbb{D}_{\text{train}}$, $\mathbb{D}_{\text{select}}$, and $\mathbb{D}_{\text{test}}$. The select set would serve the purpose of the $\mathbb{D}_{\text{test}}$ above. That is, we would generate the $RMSE$s from $\mathbb{D}_{\text{select}}$ and select the model with the minimum $RMSE$. Then we test on $\mathbb{D}_{\text{test}}$ with our selected model to generate an honest error metric. Finally, we train on the entirety of $\mathbb{D}$ to obtain $g_{\text{final}}$. We could also perform $K$-CV on $\mathbb{D}_{\text{train}}\cup\mathbb{D}_{\text{select}}$ for more accuracy.
+\end{tcolorbox}
+
+\easysubproblem{How does using both inner and outer folds in a double cross-validation nested resampling procedure improve the model selection procedure?}
+
+\begin{tcolorbox}
+    It helps more with assessing the model-building procedure itself than actually selecting a single optimal model. In standard CV, using the same validation folds for both hyperparameter tuning and error estimation introduces an optimistic optimization bias (data leakage). Double cross-validation solves this by strictly separating the two. We divide $\mathbb{D}$ into $K$ outer groups. For each outer fold acting as a pure $\mathbb{D}_{\text{test}}$, we perform an inner $K$-CV strictly on the remaining training data to select the optimal hyperparameters. Because the outer test fold is entirely isolated from the inner model selection phase, averaging the $oosRMSE$ across the $K$ outer folds provides a highly accurate, completely unbiased estimate of the procedure's true generalization error.
+\end{tcolorbox}
+
+\easysubproblem{Describe how $g_{\text{final}}$ is constructed when using nested resampling on three splits of the data.}
+
+\begin{tcolorbox}
+    We just perform part (d).
+\end{tcolorbox}
+
+\easysubproblem{Describe how you would use this model selection procedure to find hyperparameter values in algorithms that require hyperparameters.}
+
+\begin{tcolorbox}
+    We would create a grid of hyperparameter values, e.g. for some parameter $\lambda$,
+    $$\lambda_{\text{grid}}=\{10^{-3},10^{-2},10^{-1}, 10^0, 10^1,10^2,10^3\}$$
+    and train $M=7$ models with these hyperparameters. We then use the model selection procedure described above to pick the best one (we might even want to do a second grid, since the first attempt served to estimate the scale of our parameter).
+\end{tcolorbox}
+
+\hardsubproblem{Given raw features $x_1, \ldots, x_{p_{raw}}$, produce the most expansive set of transformed $p$ features you can think of so that $p \gg n$.}
+
+\begin{tcolorbox}
+    \begin{align*}\mathcal{H} = \left\{ \prod_{i=1}^{p_{\text{raw}}} x_i^{d_i} \;\middle|\; d_i \in \{0, 1, \ldots, n\}, \sum d_i > 0 \right\}\\\cup \left( \bigcup_{i=1}^{p_{\text{raw}}} \bigcup_{k \in K} \Big\{ \sin{k x_i}, \cos{k x_i}, e^{k x_i}, \indic{x_i>k} \Big\} \right)\end{align*}
+    ...just the tip of the iceberg.
+\end{tcolorbox}
+
+
+\easysubproblem{Describe the methodology from class that can create a linear model on a subset of the transformed features (from the previous problem) that will not overfit.}\spc{10}
+
+\begin{tcolorbox}
+    We use the greedy forward stepwise algorithm. First we fit each of the terms to $\mathbb{D}_{\text{train}}$ and compute oos metrics to pick the one that reduces error the most. Once that is selected, we search through the remaining terms and add that to the existing model, again selecting the term that decreases error the most. We continue doing this until either the error begins to (substantially) increase, or until $p=n$. We pick the model where the oos error begins to decrease (and reaches something close to the minimum).
+\end{tcolorbox}
+
+\end{enumerate}
+
+
+\problem{These are some questions related to the CART algorithms.}
+
+\begin{enumerate}
+\easysubproblem{Write down the step-by-step $\mathcal{A}$ for regression trees.}
+
+\begin{tcolorbox}
+    \begin{enumerate}
+        \item[(1)] Let $\bm{x}_{(k)}$ denote the $k$th order statistic in a vector $\bm{x}$. Consider every possible orthogonal-to-axis split
+        \begin{align*}
+            x_1 \le \bm{x}_{\cdot1_{(1)}}, \quad &x_1\le \bm{x}_{\cdot1_{(2)}}, \quad \cdots \quad x_1\le \bm{x}_{\cdot1_{(n-1)}}\\
+            x_2 \le \bm{x}_{\cdot2_{(1)}}, \quad &x_2\le \bm{x}_{\cdot2_{(2)}}, \quad \cdots \quad x_2\le \bm{x}_{\cdot2_{(n-1)}}\\
+            \vdots\\
+            x_p \le \bm{x}_{\cdot p_{(1)}}, \quad &x_1\le \bm{x}_{\cdot p_{(2)}}, \quad \cdots \quad x_1\le \bm{x}_{\cdot p_{(n-1)}}
+        \end{align*}
+        \item[(2)] Pick the best split, i.e. with the lowest error. In this case, our objective function is $$SSE_{\text{weighted}}:=\frac{n_LSSE_L+n_RSSE_R}{n_L+n_R}$$
+        where $n_L$ is the number of observations in the left child, $n_R$ is the number of observations in the right child, $SSE_L$ is the $SSE$ of the left child, and $SSE_R$ is the $SSE$ of the right child.
+        \item[(3)] Repeat (1) and (2) on each of the remaining regions of $\mathbb{D}$. We either stop when every data point has been individually binned, or when the number of points in a child node is below some threshold $N_0$, which is a hyperparameter.
+    \end{enumerate}
+\end{tcolorbox}
+
+\hardsubproblem{Describe $\mathcal{H}$ for regression trees. This is very difficult but doable. If you can't get it in mathematical form, describe it as best as you can in English.}
+
+\begin{tcolorbox}
+    Let $\mathcal{X}$ be partitioned into $M$ disjoint regions $R_1, R_2, \ldots, R_M$ where each $R_m$ is an axis-aligned hyper-rectangle. For each region, the model predicts a constant value $c_m$. Using the indicator function, the hypothesis space is:
+    $$\mathcal{H} = \left\{\sum_{i=1}^M c_i\indic{x \in R_i} \;\middle|\; M \in \mathbb{N}, c_m \in \mathbb{R}\right\}$$
+\end{tcolorbox}
+
+\intermediatesubproblem{Think of another \qu{leaf assignment} rule besides the average of the responses in the node that makes sense.}
+
+\begin{tcolorbox}
+    The mode, median, any quartile value... Prof. Kapelner mentioned that his YARFCART enables any kind of function in the leaves, and is why he designed it in the first place.
+\end{tcolorbox}
+
+\intermediatesubproblem{Assume the $y$ values are unique in $\mathbb{D}$. Imagine if $N_0 = 1$ so that each leaf gets one observation and its $\yhat = y_i$ (where $i$ denotes the number of the observation that lands in the leaf) and thus it's very overfit and needs to be \qu{regularized}. Write up an algorithm that finds the optimal tree by pruning one node at a time iteratively. \qu{Prune} means to identify an inner node whose daughter nodes are both leaves and deleting both daughter nodes and converting the inner node into a leaf whose $\yhat$ becomes the average of the responses in the observations that were in the deleted daughter nodes. This is an example of a \qu{backwards stepwise procedure} i.e. the iterations transition from more complex to less complex models.}
+
+\begin{tcolorbox}
+
+\begin{enumerate}
+\item[(1)] We start with $T_0$, which is the fully grown, completely unregularized tree where every leaf contains exactly one observation ($N_0 = 1$).
+
+\item[(2)] We iteratively prune the tree. For $k = 0, 1, 2, \ldots$ until we are left with just the root node:
+\begin{itemize}
+\item We identify all "pre-terminal" inner nodes in $T_k$ (meaning both of their daughter nodes are strictly leaves).
+\item We test pruning each one: we delete both daughters and turn the inner node into a leaf. Its new $\hat{y}$ becomes the average of the $y$ values from the observations in the deleted daughters.
+\item We calculate the penalty for each potential prune by checking exactly how much the in-sample $SSE$ increases when we lose that split.
+\item We find the pre-terminal node that causes the absolute minimum increase in $SSE$ (our "weakest link") and permanently prune it. This gives us our next, slightly simpler tree, $T_{k+1}$.
+\end{itemize}
+\item[(3)] This backward stepwise procedure leaves us with a finite sequence of strictly nested subtrees: $T_0 \supset T_1 \supset T_2 \supset \ldots \supset T_{\text{root}}$. To figure out which one is actually optimal, we evaluate each $T_k$ by generating its $RMSE$ on our holdout set ($\mathbb{D}_{\text{select}}$), or by running $K$-CV on the training data.
+\item[(4)] Finally, we select the $T_k$ from the sequence that achieves the minimum out-of-sample error to be our optimal model.
+\end{enumerate}
+\end{tcolorbox}
+
+
+\hardsubproblem{Provide an example of an $f(\x)$ relationship with medium noise $\delta$ where vanilla OLS would beat regression trees in oos predictive accuracy. Hint: this is a trick question.}
+
+\begin{tcolorbox}
+    $$f(\bm{x})=\bm{b}\cdot\bm{x}$$
+    where $\bm{b}\in\mathbb{R}^{p+1}$. That is, $f$ is a line.
+\end{tcolorbox}
+
+\easysubproblem{Write down the step-by-step $\mathcal{A}$ for classification trees. This should be short because you can reference the steps you wrote for the regression trees in (a).}
+
+\begin{tcolorbox}
+    The only differences between the classification and regression algorithms are:
+    \begin{enumerate}
+        \item[(1)] The default $N_0$ for classification is $1$.
+        \item[(2)] Instead of weighted $SSE$, the objective function is Gini: $$G_{\text{avg}}=\frac{n_LG_L+n_RG_R}{n_L+n_R}$$ where $$G:=\sum_{l=1}^L\hat{p}_l(1-\hat{p}_l)$$ where $\hat{p}_l$ is the proportion of observations whose response is category $l$ in a given node:
+        $$\hat{p}_l:=\frac{\text{number of observations with category }l\text{ in node}}{\text{total number of observations in node}}$$
+    \end{enumerate}
+\end{tcolorbox}
+
+\hardsubproblem{Think of another objective function that makes sense besides the Gini that can be used to compare the \qu{quality} of splits within inner nodes of a classification tree.}\spc{6}
+
+\begin{tcolorbox}
+    Setting $G$ to be mean classification error:
+    $$MCE:=\frac{\sum_{i=1}^n\indic{y_i\neq\hat{y}_i}}{n}$$
+\end{tcolorbox}
+
+\end{enumerate}
+
+
+
+
+
+
+
+
+\end{document}
+
+
+
+
+
+
