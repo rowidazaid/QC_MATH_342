@@ -1,0 +1,565 @@
+---
+title: "final_project"
+name: "Rowida Zaid"
+date: "05-26-26"
+output: pdf_document
+---
+
+### PART ONE: Setup
+
+Loading relevant packages
+```{r}
+pacman::p_load(data.table, tidyverse, mlr, xgboost, YARF, skimr, missForest, sf, tidygeocoder, lubridate)
+```
+
+Creating data frame from CSV file, converting to tibble for data munging.
+
+```{r}
+housing_data_raw = read.csv("/Users/rowidazaid/QC_MATH_342/final_project/housing_data_2016_2017.csv")
+housing_data = as_tibble(housing_data_raw)
+
+skim(housing_data)
+```
+
+### PART TWO: Geocoding 
+
+NOTE: this block was run locally to extract coordinates via the Google Maps Geocoding API. 
+Set to `eval = FALSE` here so it displays the methodology without requiring an API key to run.
+
+```{r geocoding_step, eval = FALSE}
+# setting the API key
+Sys.setenv(GOOGLEGEOCODE_API_KEY = "REDACTED_API")
+
+# extracting coordinates from Google
+geocoded_housing_data = housing_data %>%
+  geocode( # Gemini helped write the parameters here
+    address = full_address_or_zip_code, 
+    method = 'google',
+    lat = latitude,
+    long = longitude
+  )
+
+# saving the local copy (see final_project folder via GitHub for file)
+write.csv(geocoded_housing_data, "housing_data_with_coordinates.csv", row.names = FALSE)
+```
+
+Verifying the previous step.
+
+```{r}
+# loading the pre-geocoded dataset saved from the previous step
+geocoded_housing_data = read.csv("housing_data_with_coordinates.csv")
+
+# checking if the extraction worked
+empties = which(is.na(geocoded_housing_data$latitude) | is.na(geocoded_housing_data$longitude))
+geocoded_housing_data[empties, ]
+
+# only two NAs - from incomplete addresses, sufficient to drop
+geocoded_housing_data = geocoded_housing_data %>%
+  drop_na(latitude, longitude)
+```
+
+
+### PART THREE: Feature Selection, Extracting Response
+
+```{r}
+X_raw = geocoded_housing_data %>%
+  select(c(approx_year_built,
+           cats_allowed, 
+           common_charges,
+           community_district_num,
+           coop_condo,
+           date_of_sale,
+           dining_room_type,
+           dogs_allowed,
+           fuel_type,
+           garage_exists,
+           kitchen_type,
+           maintenance_cost,
+           num_bedrooms,
+           num_floors_in_building,
+           num_full_bathrooms,
+           num_half_bathrooms,
+           num_total_rooms,
+           parking_charges,
+           pct_tax_deductibl,
+           sq_footage,
+           total_taxes,
+           walk_score,
+           listing_price_to_nearest_1000,
+           latitude,
+           longitude,
+           sale_price
+           )) %>%
+  distinct()  # removing duplicates
+```
+
+### PART FOUR: Pre-imputation cleanup
+```{r}
+### CATS & DOGS ALLOWED:
+X_raw = X_raw %>%
+  mutate(
+    cats_allowed = case_when(  # Gemini taught me case_when; I use it throughout.
+      cats_allowed %in% c("yes", "y") ~ 1,
+      cats_allowed == "no" ~ 0,
+      TRUE ~ NA_real_
+    ),
+    
+    dogs_allowed = case_when(
+      dogs_allowed %in% c("yes", "yes89") ~ 1,
+      dogs_allowed == "no" ~ 0,
+      TRUE ~ NA_real_
+    )
+  )
+
+
+### COMMON CHARGES & MAINTENANCE COST:
+
+# converting to numeric
+X_raw = X_raw %>%
+  mutate(common_charges = parse_number(common_charges),
+         maintenance_cost = parse_number(maintenance_cost))
+
+# coalesce into one feature called monthly_hoa_fee - Gemini taught me the syntax for coalesce
+X_raw = X_raw %>%
+  mutate(monthly_hoa_fee = case_when(
+    is.na(common_charges) & is.na(maintenance_cost) ~ NA_real_,                # keep both NA
+    TRUE ~ coalesce(common_charges, 0) + coalesce(maintenance_cost, 0)         # or add the costs
+  )) %>%
+  select(-common_charges, -maintenance_cost)
+
+
+### COMMUNITY DISTRICT NUMBER:
+X_raw = X_raw %>%
+  mutate(community_district_num = as.factor(community_district_num))
+
+### COOP / CONDO:
+X_raw = X_raw %>%
+  mutate(coop_condo = case_when(
+    coop_condo == "co-op" ~ 0,
+    TRUE ~ 1
+  ))
+
+### DATE OF SALE:
+X_raw = X_raw %>%
+  mutate(
+    date_of_sale = mdy(date_of_sale),
+    temp_month = month(date_of_sale),
+    temp_year = year(date_of_sale),
+    
+    # changing to month # format, where February 2016 is 1 and February 2017 is 13
+    sale_month = (temp_year - 2016) * 12 + (temp_month - 2) + 1
+  ) %>%
+  select(-date_of_sale, -temp_month, -temp_year)
+
+### DINING ROOM TYPE:
+X_raw = X_raw %>%
+  mutate(
+    dining_room_type = as.factor(dining_room_type)
+  )
+
+### FUEL TYPE
+X_raw = X_raw %>%
+  mutate(fuel_type = as.factor(tolower(fuel_type)))
+
+### GARAGE EXISTS
+X_raw[which(X_raw$garage_exists == "ug")]
+X_raw = X_raw %>%
+  mutate(garage_exists = case_when(
+    tolower(garage_exists) %in% c("yes", "underground", "ug", "1", "eys") ~ 1,
+    TRUE ~ 0
+  ))
+
+### KITCHEN TYPE
+X_raw[which(X_raw$kitchen_type == "1955"), ]$approx_year_built = 1955 # value seems to be year built
+X_raw[which(X_raw$kitchen_type == "1955"), ]$kitchen_type = NA
+
+X_raw = X_raw %>%
+  mutate(kitchen_type = case_when(
+    tolower(kitchen_type) %in% c("eat in", "eatin") ~ "eat in",
+    tolower(kitchen_type) %in% c("efficiency", "efficiency kitchene", "efficiency kitchen", "efficiemcy", "efficiency ktchen") ~ "efficiency",
+    tolower(kitchen_type) == "combo" ~ "combo",
+    tolower(kitchen_type) == "none" ~ "none",
+    TRUE ~ NA_character_
+  ),
+  kitchen_type = as.factor(kitchen_type)
+  )
+
+### NUMBER OF HALF BATHROOMS
+X_raw = X_raw %>%
+  mutate(num_half_bathrooms = ifelse(is.na(num_half_bathrooms), 0, num_half_bathrooms))
+
+### PARKING CHARGES
+X_raw = X_raw %>%
+  mutate(
+    parking_charges = parse_number(parking_charges),
+    parking_charges = ifelse(is.na(parking_charges), 0, parking_charges)
+  )
+
+### PERCENT TAX DEDUCTIBLE
+X_raw = X_raw %>%
+  mutate(pct_tax_deductibl = ifelse(coop_condo == 1, 0, pct_tax_deductibl)) # one condo had a non-NA pct_tax_deductibl value
+
+### SQUARE FOOTAGE
+X_raw[which(X_raw$sq_footage == 235), ]
+X_raw = X_raw %>%
+  mutate(
+    # 100, 235, and 6215 sq ft are highly unrealistic for their profiles; missForest will fix
+    sq_footage = ifelse(sq_footage %in% c(100, 235, 6215), NA_real_, sq_footage)
+  )
+
+### TOTAL TAXES
+X_raw = X_raw %>%
+  mutate(total_taxes = parse_number(total_taxes))
+
+### LISTING PRICE
+X_raw = X_raw %>%
+  filter(!(is.na(listing_price_to_nearest_1000) & is.na(sale_price))) %>%
+  mutate(
+    listing_price_to_nearest_1000 = parse_number(listing_price_to_nearest_1000),
+    listing_price_to_nearest_1000 = listing_price_to_nearest_1000 * 1000
+  )
+
+### SALE PRICE
+X_raw = X_raw %>%
+  mutate(sale_price = parse_number(sale_price))
+```
+
+### PART FOUR (addition): Collapsing rare factor levels
+There were problems with OLS when predicting on the test set because some rare levels seeped in, and OLS did not know how to handle that. We will therefore collapse them into an `other` category to ensure an apples-to-apples comparison between the three models.
+```{r}
+# any level that appears fewer than 5 times gets collapsed into "other"
+collapse_rare = function(x, min_count = 5) {
+  x = as.character(x)
+  counts = table(x)
+  rare = names(counts[counts < min_count])
+  x[x %in% rare] = "other"
+  as.factor(x)
+}
+
+X_raw = X_raw %>%
+  mutate(
+    dining_room_type = collapse_rare(dining_room_type),
+    fuel_type = collapse_rare(fuel_type),
+    kitchen_type     = collapse_rare(kitchen_type),
+    community_district_num = collapse_rare(community_district_num)
+  )
+```
+
+### PART FIVE: Distance to Subway Feature
+
+```{r}
+mta_data = read.csv("/Users/rowidazaid/QC_MATH_342/final_project/MTA_Subway_Entrances_and_Exits_2024_2026.csv")
+mta_data = as_tibble(mta_data)
+
+# We have previously coded a haversine function (I believe as extra credit), which could be used here. However the sf package has one built in.
+# Gemini helped me write the next two lines, as I have never seen this package.
+
+housing_spatial = st_as_sf(X_raw, coords = c("longitude", "latitude"), crs = 4326, remove = FALSE)
+
+mta_spatial = st_as_sf(mta_data, coords = c("Entrance.Longitude", "Entrance.Latitude"), crs = 4326)
+
+distance_matrix = st_distance(housing_spatial, mta_spatial)
+
+X_raw = X_raw %>%
+  mutate(distance_to_subway_meters = as.numeric(apply(distance_matrix, 1, min)))
+```
+
+### PART SIX: Imputation
+
+```{r}
+# identifying true historical data
+true_sales_idx = which(!is.na(X_raw$sale_price))
+
+# extracting response vector
+y = X_raw$sale_price
+
+# predictor matrix
+X = X_raw %>%
+  select(-sale_price)
+
+# parking the dates (so they don't get imputed)
+X_months = X %>% 
+  select(sale_month)
+
+# removing parked variables before imputation
+X_impute_prep = X %>%
+  select(-sale_month) %>%
+  as.data.frame()
+
+# M missingness matrix
+M = as_tibble(apply(is.na(X_impute_prep), 2, as.numeric))
+
+colnames(M) = paste("is_missing_", colnames(X_impute_prep), sep = "")
+
+# only keeping indicators that actually vary
+M = M %>% 
+  select(where(~ sum(.x) > 0))
+
+# extracting unique missingness patterns
+M = as_tibble(t(unique(t(M)))) %>%
+  mutate(across(everything(), as.numeric))
+
+# augmenting M
+X_impute_prep = bind_cols(X_impute_prep, M) %>%
+  as.data.frame()
+
+skim(M)
+
+set.seed(10609)
+
+imputation_results = missForest(X_impute_prep, ntree = 100, verbose = TRUE)
+
+X_imputed_full = imputation_results$ximp
+
+# restoring parked variables
+X = cbind(X_imputed_full, X_months)
+
+# restricting to rows with observed sale prices
+X = X %>%
+  slice(true_sales_idx) %>%
+  select(-listing_price_to_nearest_1000, -is_missing_listing_price_to_nearest_1000)
+
+# final response vector
+y = y[true_sales_idx]
+```
+
+### PART SEVEN: Splitting Into Train/Select/Test
+
+```{r}
+n = nrow(X)
+p = ncol(X)
+
+set.seed(10609)
+
+train_idx = sample(1:n, floor(0.8 * n))
+
+X_train = X[train_idx, ]
+X_test  = X[-train_idx, ]
+
+y_train = y[train_idx]
+y_test  = y[-train_idx]
+```
+
+### PART EIGHT (A): Single Tree Regression - Hyperparameter Selection
+
+```{r}
+K = 5
+n_train = nrow(X_train)
+
+set.seed(10609)
+fold_assignments = sample(rep(1:K, length.out = n_train))
+
+nodesizes = seq(from = 10, to = 100)
+oos_error_by_nodesize = array(data = NA, dim = length(nodesizes))
+
+for(m in 1 : length(nodesizes)){
+  
+  k_fold_errors = array(data = NA, dim = K)
+  
+  for(k in 1 : K){
+    select_idx = which(fold_assignments == k)
+    
+    X_train_inner = X_train[-select_idx, ]
+    X_select_inner = X_train[select_idx, ]
+    
+    y_train_inner = y_train[-select_idx]
+    y_select_inner = y_train[select_idx]
+    
+    tree_mod = YARFCART(X_train_inner, y_train_inner, nodesize = nodesizes[m], calculate_oob_error = FALSE, verbose = FALSE)
+    
+    y_hat_select = predict(tree_mod, X_select_inner)
+    k_fold_errors[k] = sqrt(mean((y_select_inner - y_hat_select)^2))
+  }
+  
+  oos_error_by_nodesize[m] = mean(k_fold_errors)
+}
+
+best_nodesize_CART = nodesizes[which.min(oos_error_by_nodesize)]
+best_error_CART = min(oos_error_by_nodesize)
+
+cat("The optimal nodesize is:", best_nodesize_CART, "\n")
+cat("With a cross-validated RMSE of:", best_error_CART, "\n")
+```
+
+### PART EIGHT (B): Single Tree Regression - Refitting Final Model, Generating In-Sample and Out-of-Sample RMSE
+
+```{r}
+final_tree_model = YARFCART(X_train, y_train, nodesize = best_nodesize_CART, calculate_oob_error = FALSE, verbose = FALSE)
+
+y_hat_train = predict(final_tree_model, X_train)
+train_rmse = sqrt(mean((y_train - y_hat_train)^2))
+
+y_hat_test = predict(final_tree_model, X_test)
+test_rmse = sqrt(mean((y_test - y_hat_test)^2))
+
+r2_train_tree = 1 - mean((y_train - y_hat_train)^2) / var(y_train)
+r2_test_tree  = 1 - mean((y_test - y_hat_test)^2)  / var(y_test)
+
+illustrate_trees(final_tree_model, max_depth = 5, font_size = 8, open_file = TRUE, title = "yarf_mod_tree", file_format = "png")
+
+cat("In-Sample RMSE:", train_rmse, "\n")
+cat("Out-of-Sample RMSE:", test_rmse, "\n")
+cat("In-Sample R^2:", r2_train_tree, "\n")
+cat("Out-of-Sample R^2:", r2_test_tree, "\n")
+```
+
+### PART NINE (A): Random Forests - Hyperparameter Selection
+
+```{r}
+K = 5
+n_train = nrow(X_train)
+
+set.seed(10609)
+fold_assignments = sample(rep(1:K, length.out = n_train))
+
+mtry_values = unique(c(
+  1,
+  floor(sqrt(ncol(X_train))),
+  seq(3, ncol(X_train), by = 2)
+))
+
+nodesize_values = c(5, 10, 20, 30, 40)
+
+num_trees = 500
+
+cv_rmse_matrix = matrix(
+  NA,
+  nrow = length(mtry_values),
+  ncol = length(nodesize_values)
+)
+
+for(i in 1:length(mtry_values)){
+
+  for(j in 1:length(nodesize_values)){
+
+    fold_errors = numeric(K)
+
+    for(k in 1:K){
+
+      # validation fold
+      select_idx = which(fold_assignments == k)
+
+      # inner train/select split
+      X_train_inner = X_train[-select_idx, ]
+      X_select_inner = X_train[select_idx, ]
+
+      y_train_inner = y_train[-select_idx]
+      y_select_inner = y_train[select_idx]
+
+      # fit RF
+      rf_mod = YARF(
+        X_train_inner,
+        y_train_inner,
+        mtry = mtry_values[i],
+        num_trees = num_trees,
+        nodesize = nodesize_values[j],
+        calculate_oob_error = FALSE,
+        verbose = FALSE
+      )
+
+      # validation predictions
+      y_hat_select = predict(rf_mod, X_select_inner)
+
+      # fold RMSE
+      fold_errors[k] = sqrt(mean((y_select_inner - y_hat_select)^2))
+    }
+
+    # average CV RMSE
+    current_cv_rmse = mean(fold_errors)
+
+    cv_rmse_matrix[i, j] = current_cv_rmse
+
+    # update optimum
+    if(current_cv_rmse < best_cv_rmse){
+
+      best_cv_rmse_rf = current_cv_rmse
+      best_mtry_rf = mtry_values[i]
+      best_nodesize_rf = nodesize_values[j]
+    }
+  }
+}
+
+cat("Optimal mtry:", best_mtry_rf, "\n")
+cat("Optimal nodesize:", best_nodesize_rf, "\n")
+cat("Best CV RMSE:", best_cv_rmse_rf, "\n")
+```
+
+### PART NINE (B): Random Forests - Refitting Final Model, Generating In-Sample and Out-of-Sample RMSE
+
+```{r}
+final_rf_model = YARF(
+  X_train,
+  y_train,
+  mtry = best_mtry_rf,
+  num_trees = num_trees,
+  nodesize = best_nodesize_rf,
+  calculate_oob_error = FALSE,
+  verbose = FALSE
+)
+
+y_hat_train_rf = predict(final_rf_model, X_train)
+train_rmse_rf  = sqrt(mean((y_train - y_hat_train_rf)^2))
+
+y_hat_test_rf = predict(final_rf_model, X_test)
+test_rmse_rf  = sqrt(mean((y_test - y_hat_test_rf)^2))
+
+r2_train_rf = 1 - mean((y_train - y_hat_train_rf)^2) / var(y_train)
+r2_test_rf  = 1 - mean((y_test - y_hat_test_rf)^2)  / var(y_test)
+
+cat("In-Sample RMSE:", train_rmse_rf, "\n")
+cat("Out-of-Sample RMSE:", test_rmse_rf, "\n")
+cat("In-Sample R^2:", r2_train_rf, "\n")
+cat("Out-of-Sample R^2:", r2_test_rf, "\n")
+```
+
+### PART TEN: Vanilla OLS
+```{r}
+M_cols = grep("^is_missing_", colnames(X_train), value = TRUE) # cool shortcut Gemini showed me
+X_train_lm = X_train %>% select(-all_of(M_cols))
+X_test_lm  = X_test  %>% select(-all_of(M_cols))
+
+K = 5
+n_train = nrow(X_train_lm)
+
+set.seed(10609)
+fold_assignments = sample(rep(1:K, length.out = n_train))
+
+fold_errors = numeric(K)
+
+for(k in 1:K){
+  select_idx = which(fold_assignments == k)
+  
+  X_train_inner = X_train_lm[-select_idx, ]
+  X_select_inner = X_train_lm[select_idx, ]
+  
+  y_train_inner = y_train[-select_idx]
+  y_select_inner = y_train[select_idx]
+  
+  lm_mod = lm(y_train_inner ~ ., data = bind_cols(X_train_inner, y_train_inner = y_train_inner))
+  
+  y_hat_select = predict(lm_mod, newdata = X_select_inner)
+  fold_errors[k] = sqrt(mean((y_select_inner - y_hat_select)^2))
+}
+
+cv_rmse_lm = mean(fold_errors)
+cat("Cross-Validated RMSE:", cv_rmse_lm, "\n")
+
+# final model on full training set, evaluated on test set
+lm_model = lm(y_train ~ ., data = bind_cols(X_train_lm, y_train = y_train))
+
+y_hat_train_lm = predict(lm_model, newdata = X_train_lm)
+train_rmse_lm  = sqrt(mean((y_train - y_hat_train_lm)^2))
+
+y_hat_test_lm = predict(lm_model, newdata = X_test_lm)
+test_rmse_lm  = sqrt(mean((y_test - y_hat_test_lm)^2))
+
+r2_train_lm = 1 - mean((y_train - y_hat_train_lm)^2) / var(y_train)
+r2_test_lm  = 1 - mean((y_test - y_hat_test_lm)^2)  / var(y_test)
+
+cat("In-Sample RMSE:", train_rmse_lm, "\n")
+cat("Out-of-Sample RMSE:", test_rmse_lm, "\n")
+cat("In-Sample R^2:", r2_train_lm, "\n")
+cat("Out-of-Sample R^2:", r2_test_lm, "\n")
+
+summary(lm_model)
+```

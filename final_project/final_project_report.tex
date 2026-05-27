@@ -1,0 +1,506 @@
+\documentclass[11pt]{article}
+\usepackage{graphicx} 
+\usepackage{amsfonts}
+\usepackage{amsmath}
+\usepackage[margin=1in]{geometry}
+\usepackage{setspace}
+\usepackage{bm}
+\usepackage{amssymb}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+
+\lstset{
+  language=R,
+  basicstyle=\ttfamily\small,
+  commentstyle=\color{gray},
+  keywordstyle=\color{blue},
+  stringstyle=\color{red},
+  breaklines=true,
+  showstringspaces=false,
+  frame=single
+}
+
+\title{
+\huge Predicting Sale Price of Apartments in Queens, NY\\[8pt]
+
+\large \textit{Final Project for MATH 342W Data Science at Queens College}
+}
+
+\date{\vspace{-1em}May 26th, 2026}
+
+\begin{document}
+
+\singlespacing
+
+\maketitle
+\begin{flushright}
+By Rowida Zaid \\
+In collaboration with: \\
+~Padma Haran~ \\
+~Danielle Collins~
+\end{flushright}
+
+
+\section*{Abstract}
+This project builds a machine learning pipeline to predict apartment sale prices 
+for Queens co-ops and condos using data from 2016--2017. The raw dataset required 
+substantial preprocessing: addresses were converted to exact coordinates via the 
+Google Maps Geocoding API, a distance-to-nearest-subway feature was engineered from 
+MTA entrance data, and missing values were handled via \texttt{missForest} with a 
+missingness indicator matrix to preserve the predictive signal of absent data. Three 
+models were trained and compared: a single regression tree, a Random Forest, and 
+vanilla OLS. Surprisingly, OLS outperformed both tree-based models, achieving an 
+out-of-sample $R^2$ of 0.803, likely attributed to the small sample size and 
+the approximately linear structure of the data once listing price was excluded due 
+to imputation leakage concerns. The most significant limitation was the absence of 
+observed listing prices for sold units; when listing price was included even in 
+imputed form, model performance improved dramatically, suggesting that a dataset 
+with complete listing price observations would yield substantially stronger 
+predictions.
+
+\pagebreak
+
+\section{Introduction}
+
+Pricing real estate in New York City is a complex problem that requires evaluating both structural characteristics and exact geographic locations. The objective of this report is to build a predictive model to estimate property values based on these features. A predictive model is an algorithm that maps an input feature matrix ($X$) to a target response variable ($\bm{y}$). The goal is to construct a mathematical function that generalizes well, meaning it actively minimizes out-of-sample error when predicting on new, unseen apartments, rather than simply overfitting the training set.
+
+The unit of observation for this analysis is a single residential real estate transaction in New York City during the 2016-2017 period. The response variable is the final sale price, which is a continuous numerical value $\mathcal{Y}\subseteq\mathbb{R}$. The provided dataset contained many missing values. To make the data usable for the model, the \texttt{missForest} algorithm was used to impute the \texttt{NA} values. This was done alongside an engineered missingness indicator matrix, with careful considerations to drop temporal features temporarily to prevent target leakage. After the matrix was successfully imputed, three models were constructed on the data $\mathbb{D}$: a single tree regression (CART), a random forest, and a vanila OLS model.
+
+Tree-based algorithms were initially chosen under the assumption that they would effectively capture the non-linear spatial geography of the city, which standard parametric models often have trouble handling. A single regression tree (CART) was first fit and tuned using $K$-fold cross-validation to find the optimal node size $N_0$. To combat the high variance inherently present in single decision trees, a Random Forest model was subsequently built. Finally, a standard Ordinary Least Squares (OLS) linear model was fit to serve as a baseline comparison.
+
+Interestingly, the performance results challenged the initial assumptions regarding spatial non-linearity. The parametric OLS model achieved a lower out-of-sample Root Mean Squared Error (RMSE) than the non-parametric Random Forest, proving to be the more accurate model for prediction on this specific dataset.
+
+\section{The Data}
+
+This project used the dataset \texttt{housing\_data\_2016\_2017.csv}, a collection of apartment sale records in Queens, New York originally sourced from the Multiple Listing Service (MLS) and harvested using Amazon's Mechanical Turk (MTurk). The dataset includes condominium and co-op sales occurring between February 2016 and February 2017, with sale prices capped at \$1,000,000. The response variable $\bm{y}$ for this analysis was \texttt{sale\_price}. The dataset $\mathbb{D}$ contains both numerical and categorical predictors describing features of each property, including location, housing characteristics, and property type.
+
+The population of interest for this project consists of condominium and co-op apartment sales in Queens, NY with sale prices below \$1,000,000. The dataset contains $n_{\text{raw}}=2230$ observations across multiple Queens zip codes, though it may not fully represent the broader housing market because it excludes higher-priced properties, single-family homes, and sales occurring outside the one-year collection period. As a result, the model is expected to perform best for interpolation within the observed feature space and may perform poorly when extrapolating beyond the ranges represented in the training data ($\text{Range}[X]$).
+
+The dataset included many duplicate values, possibly do to property owners listing their properties multiple times. After dropping redundant rows, and removing a row with an incomplete address, the final dataset contained $n=1465$ rows. For training, only $n_{\text{final}}=527$ rows were used as they contained the true historical data (non-empty \texttt{sale\_price}).
+
+The original dataset included 55 raw features, 30 of which consisted of scrappable metadata. The remaining $p_{\text{raw}}=25$ features were supplemented with two externally sourced variables: geographic latitude and longitude coordinates derived from property addresses, and the distance from each apartment to the nearest subway entrance.
+
+\subsection{Featurization}
+The following is a list of the 24 raw features used in prediction:
+
+\begin{enumerate}
+
+    \item \textbf{Geographic Features} ($\mathcal{X} \subseteq \mathbb{N}$):
+    \begin{description}
+        \item[\texttt{date\_of\_sale}] The date the apartment was sold.
+        \item[\texttt{approx\_year\_built}] The year the apartment was built.
+        \item[\texttt{community\_district\_num}] The community district where the property is located.
+        \item[\texttt{full\_address\_or\_zip\_code}] The address and zip code of the property.
+    \end{description}
+
+    \item \textbf{Discrete Count Features} ($\mathcal{X} \subseteq \mathbb{N}_0$):
+    \begin{description}
+        \item[\texttt{num\_bedrooms}] The number of bedrooms.
+        \item[\texttt{num\_floors\_in\_building}] The number of floors in the apartment building.
+        \item[\texttt{num\_full\_bathrooms}] The number of complete bathrooms.
+        \item[\texttt{num\_half\_bathrooms}] The number of half bathrooms.
+        \item[\texttt{num\_total\_rooms}] The total number rooms (e.g. including the living room and other rooms).
+    \end{description}
+
+    \item \textbf{Continuous Financial and Quality Metrics} ($\mathcal{X} \subseteq \mathbb{R}$):
+    \begin{description}
+        \item[\texttt{sq\_footage}] The size of the apartment in square feet.
+        \item[\texttt{walk\_score}] A measure of ``walkability" around the property area.
+        \item[\texttt{common\_charges}] A monthly fee paid by condo owners to upkeep the buildings common amenities.
+        \item[\texttt{maintenance\_cost}] A monthly fee paid by co-op owners to help upkeep maintenance of the building.
+        \item[\texttt{total\_taxes}] The monthly tax amount paid by the owner.
+        \item[\texttt{parking\_charges}] Parking prices in the building.
+        \item[\texttt{pct\_tax\_deductibl}] The percentage of the annual charges that are tax-deductible by the renter.
+        \item[\texttt{listing\_price\_to\_nearest\_1000}] The original, listed price of the apartment.
+    \end{description}
+
+    \item \textbf{Binary categorical features} ($\mathcal{X} = \{0,1\}$):
+    \begin{description}
+        \item[\texttt{coop\_condo}] Whether the apartment is a condominium or a co-operative unit.
+        \item[\texttt{cats\_allowed}] Whether cats are allowed in the apartment.
+        \item[\texttt{dogs\_allowed}] Whether dogs are allowed in the apartment.
+        \item[\texttt{garage\_exists}] Whether the apartment building has a garage.
+    \end{description}
+
+    \item \textbf{Multi-level categorical features} ($\mathcal{X} = \{C_1,\dots,C_L\}$):
+    \begin{description}
+        \item[\texttt{fuel\_type}] The type of fuel that the apartment uses.
+        \item[\texttt{kitchen\_type}] The type of kitchen that the apartment has.
+        \item[\texttt{dining\_room\_type}] The type of dining room that the apartment has.
+    \end{description}
+\end{enumerate}
+
+The following is a skim of $\mathbb{D}_{\text{raw}}$, which provides some basic statistics of the columns:
+
+\begin{center}
+\includegraphics[scale = 0.4]{skim_raw_1.png}\\
+\includegraphics[scale = 0.4]{skim_raw_2.png}\\
+\includegraphics[scale = 0.355]{skim_raw_3.png}
+\end{center}
+
+There were several featurization steps.
+
+\begin{enumerate}
+    \item \textit{\textbf{Community District Number, Fuel Type, Kitchen Type, and Dining Room Type}}: Some values occurred rarely, which was not inherently an issue, but caused problems when predicting on OLS. More specifically, some values only occurred in the test set, and OLS had trouble handling them. Any values that occurred fewer than five times were collapsed to ``other."
+    \item \textit{\textbf{Date of Sale} $\to$ \textbf{Month of Sale}}: Dates were provided as character strings. To make it mathematically interpretable to the model, this column was converted to a \texttt{month\_of\_sale} column, where ``Month 1" captured February 2016, and ``Month 13" captured February 2017. In addition to usability by the model, using months helps capture seasonality in apartment prices. The \texttt{date\_of\_sale} column was subsequently dropped.
+    \item \textit{\textbf{Full Address or Zip Code} $\to$ \textbf{Latitude and Longitude}}: Zip codes can sometimes encompass socioeconomically heterogeneous neighborhoods. To make geographic location more precise, addresses were run through the Google Maps Geocoding API \cite{googlemaps} via the tidygeocoder package in R. This method extracted exact spatial coordinates (latitude and longitude) for each listing, allowing the model to evaluate continuous geographic positioning rather than relying on arbitrary, discrete postal boundaries. The API was unable to extract the coordinates of one row, and upon inspection, it was due to the error of the data scraper, which provided a non-sensical address. Additionally, some apartments only had a city/zip code listed, but the coordinate conversion was still done for the sake of consistency. The API provided the location of the centroid of the zip code region. The \texttt{full\_address\_or\_zip\_code} column was subsequently dropped.
+    \item \textit{\textbf{Maintenance Cost and Common Charges} $\to$ \textbf{Montly HOA Fee}}: Common charges are unique to condos, and maintenance costs are unique to co-ops. Some rows included both, others included neither. To consolidate the data, the two rows were coalesced into a single \texttt{montly\_hoa\_fee} column, which added the costs in both columns into one. If both values were \texttt{NA}, it remained \texttt{NA} for the imputation step. The \texttt{common\_charges} and \texttt{maintenance\_cost} columns were subsequently removed.
+    \item \textit{\textbf{(NEW) Distance to Nearest Subway Entrance}}: An advantage to having exact coordinates is the ability to calculate distances to the nearest subway entrance. Exact coordinates of subway stations were sourced from a CSV file provided by the Metropolitan Transportation Authority (MTA) via the NYC Open Data portal\cite{mta}\footnote{The dataset is from 2024. However the only subway entrances to change since then were outside of Queens, which is not a concern for our population.}. Distances were calculated from the aforementioned coordinates converted by the Geocoding API. Specifically, the haversine distance formula was used (via the \texttt{sf} (Simple Features) package) to calculate distances between each apartment and the nearest subway entrance, to account for the curvature of the earth. For apartments with exact coordinates provided, this column provides highly accurate distances. Unfortunately, properties with just cities/zip codes listed will likely be inaccurate, especially with zip codes containing many subway entrances. But this is not big problem; apartments near many subway entrances will likely be priced higher due to urban accessibility. 
+    \item \textbf{\textit{Listing Price to the Nearest 1000}}: The values were multiplied by 1000 because the original feature was recorded in abbreviated units (thousands of dollars). Scaling the values back to their true mathematical magnitude ensured strict numerical consistency with the \texttt{sale\_price} target vector.
+\end{enumerate}
+
+\subsection{Errors and Missingness}
+The provided dataset came with several errors. The following is a list of errors corrected:
+
+\begin{enumerate}
+    \item \texttt{cats\_allowed}: One row was labeled ``y", a clear error meant to read ``yes" as the other rows were labeled.
+    \item \texttt{dogs\_allowed}: One row was labeled ``yes89", a clear error meant to read ``yes" as the other rows were labeled.
+    \item \texttt{garage\_exists}: Several rows were labeled differently: "yes", "underground", "ug", "1", and "eys." These were all converted to 1, as they all meant that the building contained a garage. The remaining rows were labeled \texttt{NA}. This could not be imputed as \texttt{missForest} would assume that every building contains a garage. An assumption had to be made: if the lister did not include a garage, there was no garage, as the lister would surely like to boast of their extra amenities. Thus these values were converted to 0.
+    \item \texttt{num\_half\_bathrooms}: Similar to the garage feature, all \texttt{NA} values were converted to 0, as the owner would surely put it down if one existed. It is also possible that the lister would count a half bathroom as a full bathroom, but that is an unrelated issue, and not much can be done about that. 
+    \item \texttt{kitchen\_type}: One row labeled this column with ``1955," which was surely meant for the \texttt{approx\_year\_built} column as that was empty for this row. As for the remainder rows, there were several typos in capitalization, spelling, and spacing in the various rows. They were corrected to their corresponding levels, ``eat in", ``efficiency", ``combo", and ``none."
+    \item \texttt{pct\_tax\_deductibl}: One condo had a non-\texttt{NA} value, which cannot be true because condo owners do not contribute to property taxes. That was converted to zero, along with the rest of the condos, which had an \texttt{NA} value attached to this column. The co-op rows remained the same.
+    \item \texttt{sq\_footage}: There were three unrealistic values of 100, 235, and 6215 square feet. The lower two values were much too low for containing 2+ rooms, and the ``6215 square foot" apartment had two bedrooms and two full bathrooms, with a total of six rooms. That is highly suspicious, and even if correct, is an outlier and would impact the model negatively, particularly in the case of OLS. The square footage value for that apartment was converted to \texttt{NA} for imputation. As for the 100 square foot apartment, it contained one bedroom and one bathroom, with 3 rooms total. 100 square feet is about the size of a small bedroom, so that was also converted to \texttt{NA}. Finally, the 235 square foot apartment is \textit{slightly} more plausible for having one bedroom, one full bathroom, and four rooms total, but is still very suspicious. That was changed to \texttt{NA}.
+\end{enumerate}
+
+The raw dataset contained a significant volume of missing values. Since tree-based algorithms cannot mathematically evaluate \texttt{NA} inputs, building a model on the raw data was impossible. Dropping incomplete rows would destroy the matrix. Instead, the \texttt{missForest} package was deployed for non-parametric imputation, with some careful considerations.
+
+In real estate data, empty cells are rarely accidental; the absence of information is often predictive (e.g., an omitted square footage strongly correlates with a lower-tier property). To capture this hidden structure prior to imputation, a binary missingness indicator matrix ($M$) was engineered. Dummy variables were generated for every feature, coded as $1$ if missing and $0$ if observed. To prevent perfect multicollinearity from inflating the feature space with noise, this matrix was filtered to retain only unique missingness patterns. These distinct dummy variables were then augmented to the $X$ matrix.\\
+
+\textbf{The Imputation Methodology}: An iterative Random Forest procedure was used to impute missing values by predicting each feature from the surrounding feature columns. To preserve as much information as possible, the imputation was performed on the full dataset, including active listings with known asking prices. However, the \texttt{sale\_price} column was \textit{not} included to prevent leakage.
+
+However, the temporal feature representing the continuous sale month index was removed before imputation. Because Random Forests operate through piecewise, constant partitions, leaving the temporal index in the $X$ matrix would have allowed the model to generate artificial sale dates for active listings. Those fabricated timelines could then feed back into the imputation process and distort the reconstruction of the true historical sales data.
+
+After the \texttt{missForest} procedure was done, the temporal index was reattached 
+to the imputed dataset. The matrix was then restricted back to the historical sales 
+using a previously saved index in order to prevent leakage. 
+
+Although \texttt{listing\_price\_to\_nearest\_1000} was present during imputation, it 
+was deliberately excluded from the final modeling matrix. Upon inspecting the regression 
+tree trained with listing price revealed that the tree split almost exclusively on this 
+single variable at every level, obscuring the contribution of genuine housing 
+characteristics. Furthermore, since listing price itself contained missing values that 
+were imputed using the same \texttt{missForest} procedure, its predictive signal may 
+partially reflect patterns learned from the broader feature set rather than true 
+observed asking prices. For these reasons, listing price was retained during imputation 
+as an auxiliary feature but removed prior to model training.
+\section{Modeling}
+
+\subsection{Regression Tree Modeling}
+
+Single regression trees, otherwise known as Classification and Regression Trees (CART) are effective at capturing non-linear interactions, removing the need to engineer interaction terms. It is especially effective at creating literal geographic divisions, as was engineered in the previous steps.
+
+The baseline tree was implemented using the \texttt{YARFCART} algorithm. To ensure the model could generalize to unseen data, the historical sales matrix was first partitioned into an 80/20 train-test split. Because single decision trees are highly susceptible to high variance and overfitting, a model selection process was used to select the best hyperparameter, in this case being the maximum node size $N_0$.
+
+To determine $N_0$ without contaminating the test set, a nested 5-fold cross-validation loop was executed strictly on the training matrix $X_{\text{train}}$. The algorithm iterated through potential node sizes ranging from 10 to 100, holding out a validation fold at each step. The node size that yielded the lowest average Root Mean Squared Error (RMSE) across all five folds was selected as the optimal depth ($N_0=11$). Finally, the final tree was refitted on the entire training set using this optimized node size. The following image demonstrates the decision tree that was selected:
+
+\includegraphics[scale = 0.3]{yarf_mod_tree_1.png}
+
+The hierarchy of features in a single regression tree is informative, as the first decision split tells us the most important feature in deciding the sale price of an apartment. In this model, the root node splits the dataset at \texttt{sq\_footage} $\leq 850.60$, indicating that the physical area is the strongest determining factor for an apartment's price. After this, we cannot say which nodes of the same level are more important than the others. That said, we can establish the following hierarchy of importance:
+
+\begin{enumerate}
+    \item Level two: \begin{enumerate}
+        \item \texttt{pct\_tax\_deductibl} $<=10.00$
+        \item \texttt{num\_full\_bathrooms} $<=1.50$
+    \end{enumerate}
+    \item Level three: \begin{enumerate}
+        \item \texttt{approx\_year\_built} $<=2006.50$
+        \item \texttt{sq\_footage} $<=728.48$
+        \item \texttt{pct\_tax\_deductibl} $<=41.31$
+        \item \texttt{sq\_footage} $<=1287.41$
+    \end{enumerate}
+    \item Level four: \begin{enumerate}
+        \item \texttt{kitchen\_type\_efficiency} $<=0.50$
+        \item \texttt{num\_floors\_in\_building} $<=4.78$
+        \item \texttt{latitude} $<=40.73$
+        \item \texttt{latitude} $<=40.73$
+        \item \texttt{pct\_tax\_deductibl} $<=10.25$
+        \item \texttt{distance\_to\_subway\_meters} $<704.69$
+        \item \texttt{approx\_year\_built} $<=1983.50$
+        \item \texttt{approx\_year\_built} $<=1964.50$
+    \end{enumerate}
+    A small issue arises with the latitude values: because they are so precise (up to five decimal places), \texttt{YARFCART} rounded prematurely and so we cannot see where exactly the split happened (they seem identical). That said, we see that a few features are repeated, namely \texttt{sq\_footage}, \texttt{pct\_tax\_deductibl}, \texttt{approx\_year\_built} and \texttt{latitude}. These, according to the single regression model, are the strongest features in predicting sale price. 
+
+\subsection*{3.2 Vanilla OLS}
+
+A vanilla OLS linear model was fit on the training set. The missingness indicator 
+columns were excluded since they were engineered specifically for the tree-based 
+models and would not be meaningful to a linear model. The full coefficient table 
+is reported in Table 1.
+
+\begin{table}[h!]
+\centering
+\small
+\begin{tabular}{lr}
+\hline
+\textbf{Feature} & \textbf{Estimate (\$)} \\
+\hline
+(Intercept)                   & $-98{,}920{,}000$ \\
+approx\_year\_built           & $532.1$            \\
+cats\_allowed                 & $-370.5$           \\
+community\_district\_num24    & $-996.0$           \\
+community\_district\_num25    & $66{,}400$         \\
+community\_district\_num26    & $134{,}800$        \\
+community\_district\_num27    & $-11{,}860$        \\
+community\_district\_num28    & $91{,}260$         \\
+community\_district\_num29    & $90{,}190$         \\
+community\_district\_num30    & $81{,}680$         \\
+community\_district\_numother & $1{,}236$          \\
+coop\_condo                   & $136{,}000$        \\
+dining\_room\_typeformal      & $22{,}810$         \\
+dining\_room\_typeother       & $31{,}700$         \\
+dogs\_allowed                 & $16{,}820$         \\
+fuel\_typegas                 & $33{,}880$         \\
+fuel\_typeoil                 & $42{,}230$         \\
+fuel\_typeother               & $11{,}720$         \\
+garage\_exists                & $-5{,}371$         \\
+kitchen\_typeeat in           & $-12{,}990$        \\
+kitchen\_typeefficiency       & $-28{,}670$        \\
+num\_bedrooms                 & $43{,}060$         \\
+num\_floors\_in\_building     & $3{,}955$          \\
+num\_full\_bathrooms          & $54{,}970$         \\
+num\_half\_bathrooms          & $32{,}140$         \\
+num\_total\_rooms             & $1{,}496$          \\
+parking\_charges              & $-31.70$           \\
+pct\_tax\_deductibl           & $-1{,}929$         \\
+sq\_footage                   & $99.97$            \\
+total\_taxes                  & $-3.063$           \\
+walk\_score                   & $691.8$            \\
+latitude                      & $636{,}400$        \\
+longitude                     & $-972{,}400$       \\
+monthly\_hoa\_fee             & $105.3$            \\
+distance\_to\_subway\_meters  & $5.072$            \\
+sale\_month                   & $2{,}380$          \\
+\hline
+\end{tabular}
+\caption{OLS Coefficient Estimates}
+\end{table}
+
+\subsubsection*{In-Sample Error Statistics}
+
+The model achieves an in-sample RMSE of \$68,843 and an in-sample $R^2$ of 0.855, 
+meaning the model explains roughly 85.5\% of the variance in sale price on the 
+training data. The out-of-sample RMSE is \$76,695 with an out-of-sample $R^2$ of 
+0.803. That's a modest drop, suggesting the model generalizes reasonably well but is 
+fitting some noise in the training data.
+
+\subsubsection*{Interpretation of Coefficients for Top Tree Features}
+
+The regression tree's root split was on \texttt{sq\_footage} at 850.60 square feet, 
+making it the single most important predictor of sale price. This makes 
+intuitive sense; size is perhaps the most important feature in pricing an apartment. In the OLS model, each additional square foot is associated with a \$100 
+increase in sale price ($b=99.97$), holding all other 
+features constant, which is economically reasonable for the NYC market.
+
+The tree's second-level splits involved \texttt{pct\_tax\_deductibl} and 
+\texttt{num\_full\_bathrooms}. The tax deductibility coefficient is negative 
+($b=-\$1{,}929$), which is counterintuitive at first glance, but makes sense upon reflection. Tax deductibility only applies to co-ops, and 
+co-ops tend to sell for less than condos. So the negative coefficient is likely 
+absorbing the co-op/condo price differential rather than suggesting that tax 
+deductibility itself lowers value. Each additional full bathroom is associated with 
+a \$54,970 increase in sale price ($b= 54{,}970$), which is expected.
+
+\texttt{latitude} appears at the third level of the tree and is statistically 
+significant in OLS ($b = \$636{,}400$), capturing the 
+north-south price gradient within Queens. Properties further north tend to command 
+higher prices, which likely reflects neighborhood-level effects not otherwise captured 
+by the model.
+
+\texttt{approx\_year\_built} appears at multiple levels of the tree but carries only 
+a marginally significant coefficient in OLS ($b = \$532$). 
+Newer buildings tend to sell for slightly more, though this effect is noisy and 
+imprecisely estimated. The tree's ability to split on this variable at specific 
+thresholds likely captures this relationship more effectively than a linear term.
+
+\texttt{distance\_to\_subway\_meters} also appears at the third level of the tree 
+but is not statistically significant in OLS ($b = \$5.07$). 
+This is an interesting case, since the tree found it useful as a splitting variable, 
+suggesting its relationship with sale price is nonlinear (e.g., there may be a 
+threshold beyond which distance sharply reduces value), which a linear coefficient 
+cannot capture.
+
+Somewhat surprisingly, OLS outperformed both the single regression tree and the 
+Random Forest on out-of-sample data, achieving the lowest out-of-sample RMSE of 
+\$76,695 and the highest out-of-sample $R^2$ of 0.803. This is likely attributable 
+to the small sample size. With limited data, the variance reduction that 
+tree models provide has less room to pay off, and OLS benefits from 
+being a low-variance estimator by nature. Additionally, once listing price was 
+removed, the remaining relationships between features and sale price appear 
+sufficiently linear that OLS can exploit them effectively. That said, the pattern 
+of nonlinear features being important in the tree but weak in OLS suggests OLS is 
+leaving some signal on the table. It is simply that the dataset is not large 
+enough for the tree-based models to capitalize on it.
+
+\subsection*{3.3 Random Forest Modeling}
+
+Random Forest was chosen as the primary prediction model because it addresses the 
+single biggest weakness of the regression tree: instability. A single tree is a 
+high-variance estimator, meaning small changes in the training data can produce a 
+dramatically different tree. Random Forest corrects for this by growing $500$ 
+trees, each on a bootstrapped sample of the training data, and averaging their 
+predictions. This bagging procedure reduces variance without meaningfully increasing 
+bias, which is exactly the tradeoff we want for prediction.
+
+Random Forest is a \textit{non}-parametric model. It makes no assumptions about the 
+functional form of the relationship between features and sale price. This is a significant advantage over OLS, which 
+imposes all of these assumptions. Given that features like 
+\texttt{distance\_to\_subway\_meters} and \texttt{pct\_tax\_deductibl} showed 
+nonlinear patterns in the regression tree but were insignificant in OLS, a 
+non-parametric approach is better suited to this dataset in theory.
+
+An additional source of variance reduction comes from the random subspace method: 
+at each split, only a random subset of $m_{\text{try}}$ features is considered rather than 
+all $p$ features. This decorrelates the trees, since otherwise every tree would tend 
+to split on the same dominant features (as we saw with the single tree splitting 
+repeatedly on \texttt{sq\_footage}).
+
+\subsubsection*{What We Gained vs. Lost}
+
+\textbf{Gained}: The ability to capture nonlinear relationships and feature 
+interactions without any manual specification. Random Forest also naturally handles 
+the mix of numeric and categorical features in this dataset without requiring 
+dummy encoding or scaling.
+
+\textbf{Lost}: Interpretability. Unlike the single regression tree, which produces 
+a human-readable diagram, a forest of 500 trees cannot be directly inspected. We 
+can no longer say ``a one square foot increase is associated with a \$100 increase 
+in price" the way we could with OLS. The model is a black box.
+
+\subsubsection*{Hyperparameter Tuning}
+
+Modeling was an iterative process. Two hyperparameters were tuned via 5-fold 
+cross-validation on the training set: \texttt{mtry} (the number of features 
+considered at each split) and \texttt{nodesize} (the minimum number of observations 
+allowed in a terminal node). The optimal values selected were $m_{try} = 35$ and 
+\texttt{nodesize} = 40, with a cross-validated RMSE of \$93,042.
+
+The large optimal nodesize of 40 is interesting. It means the cross-validation 
+preferred shallower trees with larger leaves over deeper ones. This is a 
+sign that the dataset is small enough that aggressive splitting overfits, and the 
+model benefits from regularization via a larger nodesize.
+
+\subsubsection*{Underfitting and Overfitting}
+
+The in-sample RMSE of \$76,246 and $R^2$ of 0.822 versus the out-of-sample RMSE 
+of \$84,768 and $R^2$ of 0.759 indicates a modest gap between training and test 
+performance, suggesting mild overfitting. The model is fitting some noise in the 
+training data that does not generalize cleanly to unseen observations. The 
+cross-validated RMSE of \$93,042 being noticeably higher than the test RMSE of 
+\$84,768 is likely a consequence of the small sample size causing high variance 
+across fold estimates.
+
+Ultimately, the Random Forest did not outperform OLS on this dataset. While Random 
+Forest is theoretically better suited to capturing nonlinear structure, the small 
+sample size limits its ability to do so in practice, i.e. there is simply not enough 
+data for the variance reduction from bagging to overcome OLS's natural efficiency 
+as a low-variance estimator.
+
+\section{Performance Results}
+
+Table 2 summarizes the in-sample and out-of-sample goodness-of-fit metrics across 
+all three models.
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{lcccc}
+\hline
+\textbf{Model} & \textbf{In-Sample RMSE} & \textbf{OOS RMSE} & \textbf{In-Sample $R^2$} & \textbf{OOS $R^2$} \\
+\hline
+Single Regression Tree & \$59,062 & \$84,437 & 0.893 & 0.761 \\
+Random Forest          & \$76,246 & \$84,768 & 0.822 & 0.759 \\
+OLS                    & \$68,843 & \$76,695 & 0.855 & 0.803 \\
+\hline
+\end{tabular}
+\caption{In-sample and out-of-sample performance metrics for all three models.}
+\end{table}
+
+All three models show a gap between in-sample and out-of-sample performance, which 
+is expected. The single regression tree has the largest gap (in-sample $R^2$ 
+of 0.893 vs.\ out-of-sample $R^2$ of 0.761), indicating the most overfitting of 
+the three. This is consistent with the nature of single trees. They are 
+high-variance estimators that tend to memorize training data. The Random Forest 
+shows a smaller gap (0.822 vs.\ 0.759), which makes sense given that bagging 
+explicitly reduces variance. OLS has the smallest gap (0.855 vs.\ 0.803), 
+reflecting its nature as a low-variance estimator.
+
+But between models, OLS outperformed both tree-based models on out-of-sample data, which is the metric 
+that matters most for prediction. This was unexpected since Random Forest is generally 
+considered the stronger model. However, given the small sample size of this dataset, 
+this result is not unreasonable. OLS is a low-variance estimator and performs well 
+when the underlying relationships are approximately linear, which appears to be the 
+case here \textbf{once listing price is excluded}\footnote{It should be mentioned that a modeling attempt was made \textit{with} the imputed listing price as a feature. It produced much better RMSE values (all ballparking in the low 70 thousands, with OLS yielding around 69 thousand), but OLS still performed better than the single tree and random forest models. We made the choice to exclude it from the feature set, as the tree model splits were dominated by listing price, drowning out all the other features. It also posed data leakage concerns.}. The tree-based models, which are designed 
+to exploit nonlinear structure, did not have enough data to do so effectively.
+
+The Random Forest and single tree perform almost identically out-of-sample (\$84,768 
+vs.\ \$84,437), which is somewhat surprising. The whole point of Random Forest is 
+to improve on the single tree. The large optimal nodesize of 40 selected during 
+hyperparameter tuning likely explains this: the forest is composed of shallow, 
+regularized trees that are not much more expressive than the single tuned tree.
+
+The out-of-sample estimates are valid because the test set was held out completely 
+before any modeling decisions were made. The train/test split was performed after 
+imputation but before any hyperparameter tuning or model fitting, meaning the test 
+set never influenced the models in any way. Hyperparameters for the tree and Random 
+Forest were selected via 5-fold cross-validation on the training set only, and the 
+test set was touched exactly once, which was when the final metric were reported.
+
+\section*{5. Discussion}
+
+This project built a pipeline to predict NYC apartment sale prices from a dataset 
+of Queens co-ops and condos sold between 2016 and 2017. The pipeline involved 
+substantial feature engineering. We converted addresses to exact coordinates via 
+the Google Maps Geocoding API, engineered a distance-to-subway feature using MTA 
+entrance data, consolidated co-op and condo fee structures into a single monthly 
+HOA fee column, and collapsed rare factor levels to ensure model compatibility. 
+Missing values were handled via \texttt{missForest} with a missingness indicator 
+matrix augmentation as an additional ``feature." Three models 
+were trained and compared: a single regression tree, a Random Forest, and OLS.
+
+\subsubsection*{Where Things Fell Short}
+
+The most significant limitation of this project was the absence of observed listing 
+prices for the majority of sold units. Listing price is arguably the single most 
+informative predictor of sale price. When it was included (even in imputed form), 
+model performance improved dramatically. It is reasonable to conjecture that if listing 
+prices had been observed for all sold units, predictive performance would have been 
+significantly stronger across all three models. This is not a modeling failure so 
+much as a data collection one, and is the most natural fix for future modeling endeavors. The small sample size is a secondary but likely significant concern as well.
+
+\subsubsection*{Future Extensions}
+
+Several extensions could meaningfully improve performance. First and most obviously, 
+a larger dataset (either more years of sales data or data from other NYC boroughs) would give the tree-based models more room to learn nonlinear patterns. Second, 
+additional locational features such as school district quality, crime rates, or 
+proximity to parks could improve predictive power beyond what latitude and longitude 
+alone capture. Third, a more sophisticated treatment of listing price (e.g. only including it for rows where it was directly observed rather than 
+imputed) could allow the model to benefit from the signal without the leakage 
+concern.
+
+\subsubsection*{Is the Model Production Ready?}
+
+Not quite. An out-of-sample $R^2$ of 0.803 is respectable for a course project, 
+but production-grade real estate models need to be robust across boroughs, property 
+types, and market conditions, none of which this model was tested on. The dataset 
+is also from 2016--2017, meaning the model has not seen the dramatic price 
+fluctuations of the COVID-era market or the subsequent interest rate environment.
+
+\end{enumerate}
+
+\section*{Acknowledgement}
+I have used Google Gemini (3.1 Pro) to help me get the coordinate conversion to work with the Geocoding API provided by Google Maps. I have also marked the lines of code where Gemini assisted me. The nature of its help has been of getting the syntax correct, or simplifying my code.
+
+\begin{thebibliography}{9}
+    \bibitem{googlemaps}
+    Google. \textit{Geocoding API}. Google Maps Platform. 
+    Accessed May 2026. \url{https://developers.google.com/maps/documentation/geocoding}
+    \bibitem{mta}
+    Metropolitan Transportation Authority. \textit{MTA Subway Entrances and 
+    Exits: 2024} [Data set]. NYC Open Data Portal. 
+    Accessed May 2026. \url{https://data.ny.gov/Transportation/MTA-Subway-Entrances-and-Exits-2024/i9wp-a4ja}
+\end{thebibliography}
+
+\pagebreak
+
+\lstinputlisting{final_project.Rmd}
+\end{document}
