@@ -27,4 +27,4 @@ First Draft, due 4/1  ([view](https://github.com/rowidazaid/QC_MATH_342/blob/mai
 Final Draft, due 5/13 ([view](https://github.com/rowidazaid/QC_MATH_342/tree/main/modeling_paper/Final%20Essay))
 
 ## Final Project:
-Full Folder, due May 26th 2026 ([view](https://github.com/rowidazaid/QC_MATH_342/tree/main/final_project))
+Full Folder, due 5/26 ([view](https://github.com/rowidazaid/QC_MATH_342/tree/main/final_project))
